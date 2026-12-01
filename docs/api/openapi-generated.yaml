@@ -6,7 +6,7 @@ info:
 paths:
   /api/v1/audit-logs/:
     get:
-      operationId: api_v1_audit_logs_list
+      operationId: v1_audit_logs_list
       description: 'Диспетчер переглядає записи про перенесення й скасування бронювань:
         час, автор, попередня та нова аудиторії, причина. Найновіші записи першими.
         Тільки для читання: редагувати чи видаляти записи через API неможливо.'
@@ -65,7 +65,7 @@ paths:
           format: uuid
         description: Записи, де аудиторія була попередньою або новою
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -86,10 +86,10 @@ paths:
           description: ''
   /api/v1/auth/me/:
     get:
-      operationId: api_v1_auth_me_retrieve
+      operationId: v1_auth_me_retrieve
       summary: Поточний користувач
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -102,10 +102,10 @@ paths:
           description: ''
   /api/v1/bookings/:
     post:
-      operationId: api_v1_bookings_create
+      operationId: v1_bookings_create
       summary: Створити бронювання
       tags:
-      - api
+      - v1
       requestBody:
         content:
           application/json:
@@ -160,7 +160,7 @@ paths:
           description: ''
   /api/v1/bookings/{id}/:
     get:
-      operationId: api_v1_bookings_retrieve
+      operationId: v1_bookings_retrieve
       summary: Отримати бронювання
       parameters:
       - in: path
@@ -170,7 +170,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -200,7 +200,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
     delete:
-      operationId: api_v1_bookings_destroy
+      operationId: v1_bookings_destroy
       description: 'Бронювання не видаляється: отримує статус cancelled, у журнал
         аудиту додається запис.'
       summary: Скасувати бронювання
@@ -212,7 +212,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -233,7 +233,7 @@ paths:
           description: ''
   /api/v1/bookings/{id}/alternatives/:
     get:
-      operationId: api_v1_bookings_alternatives_retrieve
+      operationId: v1_bookings_alternatives_retrieve
       description: 'Аудиторії, вільні на час заняття: доступні, не менші за потрібну
         місткість і без активних бронювань, що перетинаються з заняттям (FR-010).
         Початковий пошук обмежено бажаним корпусом; якщо там варіантів немає, у відповіді
@@ -268,7 +268,7 @@ paths:
           minimum: 1
         description: Мінімальна місткість; за замовчуванням - місткість поточної аудиторії
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -305,7 +305,7 @@ paths:
           description: ''
   /api/v1/bookings/{id}/change/:
     post:
-      operationId: api_v1_bookings_change_create
+      operationId: v1_bookings_change_create
       description: Переносить заняття в іншу аудиторію, пише запис в аудит і сповіщає
         групу.
       summary: Змінити аудиторію бронювання
@@ -317,7 +317,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       requestBody:
         content:
           application/json:
@@ -372,7 +372,7 @@ paths:
           description: ''
   /api/v1/bookings/{id}/previous/:
     get:
-      operationId: api_v1_bookings_previous_retrieve
+      operationId: v1_bookings_previous_retrieve
       description: 'Блок «Попередня пара» для заняття (FR-019): дисципліна, група
         й ПІБ викладача заняття, яке було в тій самій аудиторії того ж дня безпосередньо
         перед цим (скасовані бронювання не враховуються). Якщо такого заняття не було,
@@ -386,7 +386,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -417,10 +417,10 @@ paths:
           description: ''
   /api/v1/disciplines/available/:
     get:
-      operationId: api_v1_disciplines_available_list
+      operationId: v1_disciplines_available_list
       summary: Пошук доступних дисциплін та їхніх груп
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -441,11 +441,11 @@ paths:
           description: ''
   /api/v1/groups/:
     get:
-      operationId: api_v1_groups_list
+      operationId: v1_groups_list
       description: Повертає перелік усіх академічних груп
       summary: Список академічних груп
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -466,10 +466,10 @@ paths:
           description: ''
   /api/v1/health/:
     get:
-      operationId: api_v1_health_retrieve
+      operationId: v1_health_retrieve
       summary: Перевірка здоров'я сервісу
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -489,10 +489,10 @@ paths:
           description: ''
   /api/v1/my-disciplines/:
     get:
-      operationId: api_v1_my_disciplines_list
+      operationId: v1_my_disciplines_list
       summary: Список обраних дисциплін студента
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -512,10 +512,10 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
     post:
-      operationId: api_v1_my_disciplines_create
+      operationId: v1_my_disciplines_create
       summary: Додати дисципліну до списку студента
       tags:
-      - api
+      - v1
       requestBody:
         content:
           application/json:
@@ -558,7 +558,7 @@ paths:
           description: ''
   /api/v1/my-disciplines/{id}/:
     patch:
-      operationId: api_v1_my_disciplines_partial_update
+      operationId: v1_my_disciplines_partial_update
       summary: Змінити групу для обраної дисципліни
       parameters:
       - in: path
@@ -568,7 +568,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       requestBody:
         content:
           application/json:
@@ -609,7 +609,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
     delete:
-      operationId: api_v1_my_disciplines_destroy
+      operationId: v1_my_disciplines_destroy
       summary: Видалити дисципліну зі списку студента
       parameters:
       - in: path
@@ -619,7 +619,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -640,7 +640,7 @@ paths:
           description: ''
   /api/v1/rooms/:
     get:
-      operationId: api_v1_rooms_list
+      operationId: v1_rooms_list
       summary: Отримати список аудиторій
       parameters:
       - in: query
@@ -683,7 +683,7 @@ paths:
           nullable: true
         description: Лише аудиторії зі справним проєктором
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -704,10 +704,10 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
     post:
-      operationId: api_v1_rooms_create
+      operationId: v1_rooms_create
       summary: Створити аудиторію
       tags:
-      - api
+      - v1
       requestBody:
         content:
           application/json:
@@ -744,7 +744,7 @@ paths:
           description: ''
   /api/v1/rooms/{id}/:
     get:
-      operationId: api_v1_rooms_retrieve
+      operationId: v1_rooms_retrieve
       summary: Отримати аудиторію
       parameters:
       - in: path
@@ -754,7 +754,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -773,7 +773,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
     patch:
-      operationId: api_v1_rooms_partial_update
+      operationId: v1_rooms_partial_update
       summary: Оновити аудиторію
       parameters:
       - in: path
@@ -783,7 +783,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       requestBody:
         content:
           application/json:
@@ -824,7 +824,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
     delete:
-      operationId: api_v1_rooms_destroy
+      operationId: v1_rooms_destroy
       description: Аудиторію з бронюваннями, конфліктами чи записами аудиту видалити
         не можна.
       summary: Видалити аудиторію
@@ -836,7 +836,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -863,7 +863,7 @@ paths:
           description: ''
   /api/v1/rooms/available-slots/:
     get:
-      operationId: api_v1_rooms_available_slots_retrieve
+      operationId: v1_rooms_available_slots_retrieve
       summary: Пошук вільних слотів
       parameters:
       - in: query
@@ -879,7 +879,7 @@ paths:
           format: uuid
         required: true
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -905,7 +905,7 @@ paths:
           description: ''
   /api/v1/schedule/:
     get:
-      operationId: api_v1_schedule_list
+      operationId: v1_schedule_list
       description: Студент бачить розклад своєї групи, викладач - власні заняття,
         диспетчер - будь-які (з можливістю відфільтрувати за групою). Тільки для читання.
       summary: Розклад занять
@@ -944,7 +944,7 @@ paths:
           default: 0
         description: Зсув
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -965,7 +965,7 @@ paths:
           description: ''
   /api/v1/sync/:
     post:
-      operationId: api_v1_sync_create
+      operationId: v1_sync_create
       description: 'Ручна синхронізація (FR-004, FR-005). САЗ показує розклад лише
         після входу, тому диспетчер завантажує збережену HTML-сторінку попереднього
         перегляду розкладу (multipart/form-data: file, semester_start). Кожна спроба
@@ -974,7 +974,7 @@ paths:
         того самого розкладу не дублює даних.'
       summary: Імпортувати розклад із САЗ
       tags:
-      - api
+      - v1
       requestBody:
         content:
           multipart/form-data:
@@ -1005,11 +1005,11 @@ paths:
           description: ''
   /api/v1/sync-logs/:
     get:
-      operationId: api_v1_sync_logs_list
+      operationId: v1_sync_logs_list
       description: Повертає список логів імпорту розкладу із САЗ.
       summary: Отримати історію синхронізацій
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -1024,7 +1024,7 @@ paths:
           description: ''
   /api/v1/users/me/bookings/:
     get:
-      operationId: api_v1_users_me_bookings_list
+      operationId: v1_users_me_bookings_list
       summary: Бронювання поточного користувача
       parameters:
       - in: query
@@ -1041,7 +1041,7 @@ paths:
           minLength: 1
         description: Пагінація за курсором
       tags:
-      - api
+      - v1
       security:
       - cookieAuth: []
       - basicAuth: []

@@ -1,6 +1,6 @@
 """
 Тести звіту про конфлікти імпорту (US-09, FR-013) і їх розв'язання диспетчером (FR-014):
-GET /api/v1/conflicts/ і POST /api/v1/conflicts/{id}/resolve/.
+GET /api/v1/conflicts/, GET /api/v1/conflicts/{id}/alternatives/ і POST /api/v1/conflicts/{id}/resolve/.
 
 Конфлікт моделюється так, як його створює імпорт із САЗ: перше заняття тримає аудиторію, друге на той самий
 час лишилося без бронювання. Тести працюють зі справжньою PostgreSQL (накладки перевіряє ExclusionConstraint).
@@ -13,7 +13,7 @@ import pytest
 from django.urls import reverse
 from rest_framework import status
 
-from api.models import AuditLog, Booking, Conflict, Lesson
+from api.models import AuditLog, Booking, Conflict, Lesson, Room
 
 from ..conftest import at
 
@@ -121,6 +121,89 @@ def test_only_dispatcher_can_view_and_resolve_conflicts(api_client, student, tea
     assert resolved.status_code == status.HTTP_403_FORBIDDEN
     conflict.refresh_from_db()
     assert conflict.status == Conflict.ConflictStatus.OPEN
+
+
+# --- Підбір аудиторії для розв'язання (FR-014) ---
+
+
+def alternatives(client, conflict, lesson, **params):
+    url = reverse("conflict-alternatives", args=[conflict.id])
+    return client.get(url, {"lesson_id": str(lesson.id), **params})
+
+
+@pytest.mark.req("FR-014")
+def test_alternatives_skip_conflict_room_busy_small_and_other_building_rooms(
+    api_client, dispatcher, conflict, make_booking, other_room
+):
+    # Arrange: other_room зайнята на цей час, одна аудиторія замала, ще одна - в іншому корпусі
+    make_booking(at(10), at(11, 30), booking_room=other_room)
+    free = Room.objects.create(building="1", number="1-227", capacity=35)
+    Room.objects.create(building="1", number="1-228", capacity=10)
+    Room.objects.create(building="2", number="2-101", capacity=60)
+    api_client.force_authenticate(user=dispatcher)
+
+    # Act
+    response = alternatives(api_client, conflict, conflict.second_lesson)
+
+    # Assert
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert [room["id"] for room in body["rooms"]] == [str(free.id)]
+    assert (body["building"], body["expanded"], body["message"]) == ("1", False, None)
+
+
+@pytest.mark.req("FR-014")
+def test_alternatives_expand_to_other_buildings_when_own_building_is_full(
+    api_client, dispatcher, conflict, make_booking, other_room
+):
+    # Arrange
+    make_booking(at(10), at(11, 30), booking_room=other_room)
+    far = Room.objects.create(building="2", number="2-101", capacity=60)
+    api_client.force_authenticate(user=dispatcher)
+
+    # Act
+    own_building = alternatives(api_client, conflict, conflict.first_lesson).json()
+    expanded = alternatives(api_client, conflict, conflict.first_lesson, expand="true").json()
+
+    # Assert
+    assert own_building["rooms"] == []
+    assert "Спробуйте інші корпуси" in own_building["message"]
+    assert [room["id"] for room in expanded["rooms"]] == [str(far.id)]
+
+
+@pytest.mark.req("FR-014")
+def test_alternatives_for_wrong_lesson_resolved_or_unknown_conflict_are_rejected(
+    api_client, dispatcher, conflict, make_lesson
+):
+    # Arrange
+    api_client.force_authenticate(user=dispatcher)
+    stranger = make_lesson(at(14), at(15, 30))
+
+    # Act / Assert
+    wrong_lesson = alternatives(api_client, conflict, stranger)
+    assert wrong_lesson.status_code == status.HTTP_400_BAD_REQUEST
+    assert wrong_lesson.json()["error"]["details"][0]["field"] == "lesson_id"
+    missing_lesson = api_client.get(reverse("conflict-alternatives", args=[conflict.id]))
+    assert missing_lesson.status_code == status.HTTP_400_BAD_REQUEST
+    unknown = api_client.get(
+        reverse("conflict-alternatives", args=["00000000-0000-0000-0000-000000000000"]),
+        {"lesson_id": str(stranger.id)},
+    )
+    assert unknown.status_code == status.HTTP_404_NOT_FOUND
+    conflict.status = Conflict.ConflictStatus.RESOLVED
+    conflict.save(update_fields=["status"])
+    assert alternatives(api_client, conflict, conflict.second_lesson).status_code == status.HTTP_409_CONFLICT
+
+
+@pytest.mark.req("SEC-001")
+@pytest.mark.parametrize("role", ["anonymous", "student", "teacher"])
+def test_only_dispatcher_can_look_for_conflict_rooms(api_client, student, teacher, conflict, role):
+    if role != "anonymous":
+        api_client.force_authenticate(user=student if role == "student" else teacher)
+
+    response = alternatives(api_client, conflict, conflict.second_lesson)
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
 # --- Розв'язання конфлікту (FR-014) ---

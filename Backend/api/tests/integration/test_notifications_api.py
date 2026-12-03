@@ -4,6 +4,8 @@ GET /api/v1/notifications/, POST /api/v1/notifications/{id}/read/, POST /api/v1/
 
 Критерій приймання FR-015 і FR-016 - «користувач може переглянути адресоване йому сповіщення у вебзастосунку»;
 кожен бачить і змінює лише власні сповіщення (SEC-001).
+FR-015 у RTM простежується через US-07, тому тести сповіщень про зміну аудиторії позначено US-07,
+як і решту тестів FR-015.
 
 Примітка щодо використання ШІ: тести згенеровано ШІ (Claude) за FR-015 і FR-016;
 переглянуто й запущено авторкою PR (Ольга Михайлик).
@@ -42,7 +44,7 @@ def read(client, notification_id):
 # --- Перегляд (FR-015, FR-016) ---
 
 
-@pytest.mark.req("FR-015")
+@pytest.mark.req("US-07")
 def test_student_sees_room_change_notification_after_teacher_moves_lesson(
     api_client, teacher, student, make_booking, other_room
 ):
@@ -81,7 +83,7 @@ def test_teacher_sees_conflict_notification(api_client, teacher):
     assert (item["type"], item["message"]) == ("conflict_detected", "Накладка в аудиторії 1-225")
 
 
-@pytest.mark.req("FR-015")
+@pytest.mark.req("US-07")
 def test_list_is_newest_first_with_unread_filter_and_paging(api_client, student):
     # Arrange
     old = notify(student, "старе", minutes_ago=30, is_read=True)
@@ -101,7 +103,7 @@ def test_list_is_newest_first_with_unread_filter_and_paging(api_client, student)
     assert everything["unread_count"] == unread["unread_count"] == second_page["unread_count"] == 2
 
 
-@pytest.mark.req("FR-015")
+@pytest.mark.req("US-07")
 def test_invalid_paging_returns_400(api_client, student):
     api_client.force_authenticate(user=student)
 
@@ -114,7 +116,7 @@ def test_invalid_paging_returns_400(api_client, student):
 # --- Позначення прочитаними ---
 
 
-@pytest.mark.req("FR-015")
+@pytest.mark.req("US-07")
 def test_marking_notification_read_is_idempotent(api_client, student):
     # Arrange
     notification = notify(student)
@@ -132,7 +134,7 @@ def test_marking_notification_read_is_idempotent(api_client, student):
     assert list_notifications(api_client).json()["unread_count"] == 0
 
 
-@pytest.mark.req("FR-015")
+@pytest.mark.req("US-07")
 def test_read_all_marks_only_own_notifications(api_client, student, teacher):
     # Arrange
     notify(student)

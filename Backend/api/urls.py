@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import notification_views, views
 
 urlpatterns = [
     path("rooms/", views.RoomListAPIView.as_view(), name="room-list"),
@@ -20,4 +20,11 @@ urlpatterns = [
     path("disciplines/available/", views.AvailableDisciplinesAPIView.as_view(), name="available-disciplines"),
     path("my-disciplines/", views.StudentDisciplineListCreateAPIView.as_view(), name="my-disciplines-list"),
     path("my-disciplines/<uuid:pk>/", views.StudentDisciplineDetailAPIView.as_view(), name="my-disciplines-detail"),
+    path("notifications/", notification_views.NotificationListAPIView.as_view(), name="notification-list"),
+    path(
+        "notifications/read-all/", notification_views.NotificationReadAllAPIView.as_view(), name="notification-read-all"
+    ),
+    path(
+        "notifications/<uuid:pk>/read/", notification_views.NotificationReadAPIView.as_view(), name="notification-read"
+    ),
 ]

@@ -62,6 +62,7 @@ from .serializers import (
     StudentDisciplineCreateSerializer,
     AvailableDisciplineSerializer,
     ConflictQuerySerializer,
+    ConflictAlternativesQuerySerializer,
     ConflictListResponseSerializer,
     ConflictResolveSerializer,
     ConflictSerializer,
@@ -765,6 +766,64 @@ class ConflictListAPIView(APIView):
         payload = [_conflict_payload(conflict) for conflict in items]
         data = {"conflicts": payload, "message": None if payload else NO_CONFLICTS_MESSAGE}
         return Response(ConflictListResponseSerializer(data).data, status=status.HTTP_200_OK)
+
+
+class ConflictAlternativesAPIView(APIView):
+    permission_classes = [IsDispatcher]
+
+    @extend_schema(
+        summary="Підібрати аудиторію для розв'язання конфлікту",
+        description=(
+            "FR-014: вільні аудиторії для одного із занять конфлікту (lesson_id) за тими самими правилами, що й "
+            "FR-010: доступні, не менші за місткість аудиторії конфлікту, без активних бронювань на час заняття. "
+            "Саму аудиторію конфлікту не пропонують - вона лишається другому заняттю. Початковий пошук - у корпусі "
+            "аудиторії конфлікту; expand=true розширює його на інші корпуси."
+        ),
+        parameters=[ConflictAlternativesQuerySerializer],
+        responses={
+            200: RoomAlternativesResponseSerializer,
+            400: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request, pk, format=None):
+        conflict = Conflict.objects.select_related("room", "first_lesson", "second_lesson").filter(pk=pk).first()
+        if conflict is None:
+            return not_found_response("Конфлікт", pk)
+
+        query = ConflictAlternativesQuerySerializer(data=request.query_params)
+        if not query.is_valid():
+            return Response(get_validation_error_response(query.errors), status=status.HTTP_400_BAD_REQUEST)
+        params = query.validated_data
+
+        if conflict.status == Conflict.ConflictStatus.RESOLVED:
+            return conflict_response("Конфлікт уже вирішено")
+        lessons = {conflict.first_lesson_id: conflict.first_lesson, conflict.second_lesson_id: conflict.second_lesson}
+        lesson = lessons.get(params["lesson_id"])
+        if lesson is None:
+            errors = {"lesson_id": ["Заняття не належить до цього конфлікту"]}
+            return Response(get_validation_error_response(errors), status=status.HTTP_400_BAD_REQUEST)
+
+        building = params.get("building", conflict.room.building)
+        expanded = params["expand"]
+        candidates = Room.objects.all() if expanded else Room.objects.filter(building=building)
+        rooms = suggest_rooms(
+            candidates,
+            min_capacity=params.get("min_capacity", conflict.room.capacity),
+            busy_room_ids=conflicts.busy_room_ids(conflict, lesson),
+            preferred_building=building,
+        )
+
+        message = None
+        if not rooms and expanded:
+            message = "Вільних аудиторій потрібної місткості немає в жодному корпусі."
+        elif not rooms:
+            message = f"У корпусі {building} немає вільних аудиторій потрібної місткості. Спробуйте інші корпуси."
+
+        result = {"building": building, "expanded": expanded, "rooms": rooms, "message": message}
+        return Response(RoomAlternativesResponseSerializer(result).data, status=status.HTTP_200_OK)
 
 
 class ConflictResolveAPIView(APIView):

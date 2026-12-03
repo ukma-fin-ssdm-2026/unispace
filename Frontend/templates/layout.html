@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="{% static 'css/datepicker.css' %}">
     <link rel="stylesheet" href="{% static 'css/variables.css' %}">
     <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+    <link rel="stylesheet" href="{% static 'css/notification_bell.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
 <body data-api-base="{{ backend_api_url }}" data-backend-origin="{{ backend_origin }}">
@@ -80,6 +81,10 @@
                 </button>
 
                 <div class="user-info">
+                    <a href="{% url 'notifications' %}" class="notification-bell" aria-label="Сповіщення" title="Сповіщення">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="notification-bell__count js-unread-count" hidden></span>
+                    </a>
                     <div class="user-profile">
                         <i class="fa-solid fa-circle-user" style="font-size: 1.5rem; color: var(--color-primary);"></i>
                         <span class="js-user-name">…</span>
@@ -130,6 +135,7 @@
     <script src="{% static 'js/api.js' %}"></script>
     <script src="{% static 'js/datepicker.js' %}"></script>
     <script src="{% static 'js/layout.js' %}"></script>
+    <script src="{% static 'js/notification_bell.js' %}"></script>
     {% block extra_js %}{% endblock %}
 
 </body>

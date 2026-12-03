@@ -35,6 +35,12 @@ def saz_import_view(request):
 
 
 @require_GET
+def conflicts_view(request):
+    """Конфлікти аудиторій після імпорту із САЗ (диспетчер, US-09, FR-014). Дані завантажує conflicts.js."""
+    return render(request, "conflicts.html")
+
+
+@require_GET
 def schedule_view(request):
     """Розклад занять за роллю користувача (студент, викладач, диспетчер). Дані завантажує schedule.js."""
     return render(request, "schedule.html")

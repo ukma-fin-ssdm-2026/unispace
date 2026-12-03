@@ -25,6 +25,7 @@ urlpatterns = [
     path("login/", views.login_view, name="login"),
     path("bookings/", views.bookings_view, name="bookings"),
     path("import/", views.saz_import_view, name="saz-import"),
+    path("conflicts/", views.conflicts_view, name="conflicts"),
     path("schedule/", views.schedule_view, name="schedule"),
     path("my-disciplines/", views.my_disciplines, name="my-disciplines"),
 ]

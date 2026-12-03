@@ -44,3 +44,9 @@ def schedule_view(request):
 def my_disciplines(request):
     """Сторінка налаштування дисциплін та практичних груп студента."""
     return render(request, "my_disciplines.html")
+
+
+@require_GET
+def notifications_view(request):
+    """Мої сповіщення (усі ролі, FR-015, FR-016). Дані завантажує notifications.js."""
+    return render(request, "notifications.html")

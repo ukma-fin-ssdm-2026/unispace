@@ -178,11 +178,13 @@ class SyncLogSerializer(serializers.Serializer):
 
 
 class SazImportRequestSerializer(serializers.Serializer):
-    """Ручний імпорт розкладу САЗ (FR-004, FR-005): збережена сторінка попереднього перегляду розкладу."""
+    """Ручний імпорт розкладу САЗ (FR-004, FR-005): збережена сторінка САЗ або файл розкладу факультету (.docx)."""
 
     MAX_FILE_BYTES = 5 * 1024 * 1024
 
-    file = serializers.FileField(help_text="HTML-сторінка розкладу з my.ukma.edu.ua/schedule/preview/... (до 5 МБ)")
+    file = serializers.FileField(
+        help_text="HTML-сторінка розкладу з my.ukma.edu.ua/schedule/preview/... або файл розкладу Word .docx (до 5 МБ)"
+    )
     semester_start = serializers.DateField(help_text="Будь-який день першого навчального тижня семестру")
 
     def validate_file(self, value):

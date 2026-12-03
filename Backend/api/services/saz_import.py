@@ -201,22 +201,23 @@ def import_schedule(schedule, semester_start: date):
     return result
 
 
-def run_sync(html, semester_start: date, trigger=None):
+def run_sync(content, semester_start: date, trigger=None):
     """
     Одна спроба синхронізації (FR-005): журнал SyncLog in_progress -> success / failed.
+    content - завантажений файл розкладу (bytes: HTML-сторінка САЗ або .docx) або вже декодований HTML (str).
     Помилка розбору чи імпорту не змінює вже імпортовані дані (REL-002) і записується в журнал.
     Повертає (sync_log, ImportResult або None).
     """
     from api.models import SyncLog
 
-    from .saz_parser import SazParseError, parse_schedule
+    from .saz_parser import SazParseError, parse_schedule_file
 
     log = SyncLog.objects.create(
         status=SyncLog.SyncStatus.IN_PROGRESS,
         trigger=trigger or SyncLog.SyncTrigger.MANUAL,
     )
     try:
-        result = import_schedule(parse_schedule(html), semester_start)
+        result = import_schedule(parse_schedule_file(content), semester_start)
     except (SazParseError, ValueError) as error:
         # Очікувана помилка даних: зрозуміле повідомлення для диспетчера, наявні дані не змінено.
         log.status = SyncLog.SyncStatus.FAILED

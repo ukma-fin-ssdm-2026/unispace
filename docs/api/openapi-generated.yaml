@@ -1525,13 +1525,13 @@ components:
     SazImportRequest:
       type: object
       description: 'Ручний імпорт розкладу САЗ (FR-004, FR-005): збережена сторінка
-        попереднього перегляду розкладу.'
+        САЗ або файл розкладу факультету (.docx).'
       properties:
         file:
           type: string
           format: uri
           description: HTML-сторінка розкладу з my.ukma.edu.ua/schedule/preview/...
-            (до 5 МБ)
+            або файл розкладу Word .docx (до 5 МБ)
         semester_start:
           type: string
           format: date

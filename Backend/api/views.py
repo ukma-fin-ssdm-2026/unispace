@@ -726,8 +726,9 @@ class SyncTriggerAPIView(APIView):
         if not form.is_valid():
             return Response(get_validation_error_response(form.errors), status=status.HTTP_400_BAD_REQUEST)
 
-        html = form.validated_data["file"].read().decode("utf-8", errors="replace")
-        log, result = saz_import.run_sync(html, form.validated_data["semester_start"])
+        # Тип файлу (HTML-сторінка САЗ чи .docx факультету) визначає парсер за вмістом, тож передаємо байти.
+        content = form.validated_data["file"].read()
+        log, result = saz_import.run_sync(content, form.validated_data["semester_start"])
         data = {
             "id": log.id,
             "started_at": log.started_at,

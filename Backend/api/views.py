@@ -28,8 +28,8 @@ from rest_framework.response import Response
 from rest_framework import status, serializers
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 
-from .models import AuditLog, Room, Booking, Lesson, SyncLog, User, AcademicGroup, StudentDiscipline
-from api.services import bookings, saz_import, schedule
+from .models import AuditLog, Room, Booking, Conflict, Lesson, SyncLog, User, AcademicGroup, StudentDiscipline
+from api.services import bookings, conflicts, saz_import, schedule
 from api.services.room_suggestions import suggest_rooms
 from api.services.room_occupancy import get_previous_booking
 
@@ -61,6 +61,11 @@ from .serializers import (
     StudentDisciplineUpdateSerializer,
     StudentDisciplineCreateSerializer,
     AvailableDisciplineSerializer,
+    ConflictQuerySerializer,
+    ConflictAlternativesQuerySerializer,
+    ConflictListResponseSerializer,
+    ConflictResolveSerializer,
+    ConflictSerializer,
 )
 
 # Межі дня стали константами в межах рефакторингу технікою Replace Magic Number with Constant
@@ -685,6 +690,193 @@ class AuditLogListAPIView(APIView):
         offset = params["offset"]
         logs = logs.order_by("-created_at", "-id")[offset : offset + params["limit"]]
         return Response(AuditLogEntrySerializer(logs, many=True).data, status=status.HTTP_200_OK)
+
+
+# ==========================================
+# API Конфліктів імпорту (US-09, FR-013, FR-014)
+# ==========================================
+
+NO_CONFLICTS_MESSAGE = "Конфліктів не виявлено"
+
+
+def _conflicts_queryset():
+    active = Booking.objects.filter(status=Booking.BookingStatus.ACTIVE).select_related("room")
+    return Conflict.objects.select_related(
+        "room", "first_lesson__group", "first_lesson__teacher", "second_lesson__group", "second_lesson__teacher"
+    ).prefetch_related(
+        Prefetch("first_lesson__bookings", queryset=active, to_attr="active_bookings"),
+        Prefetch("second_lesson__bookings", queryset=active, to_attr="active_bookings"),
+    )
+
+
+def _conflict_lesson_payload(lesson):
+    booking = lesson.active_bookings[0] if lesson.active_bookings else None
+    return {
+        "id": lesson.id,
+        "subject": lesson.subject,
+        "group": lesson.group.name,
+        "teacher": lesson.teacher.full_name if lesson.teacher else None,
+        "date": lesson.date,
+        "start_time": lesson.start_time,
+        "end_time": lesson.end_time,
+        "booking_id": booking.id if booking else None,
+        "room": booking.room if booking else None,
+    }
+
+
+def _conflict_payload(conflict):
+    return {
+        "id": conflict.id,
+        "status": conflict.status,
+        "room": conflict.room,
+        "overlap_start": conflict.overlap_start,
+        "overlap_end": conflict.overlap_end,
+        "detected_at": conflict.detected_at,
+        "resolved_at": conflict.resolved_at,
+        "first_lesson": _conflict_lesson_payload(conflict.first_lesson),
+        "second_lesson": _conflict_lesson_payload(conflict.second_lesson),
+    }
+
+
+class ConflictListAPIView(APIView):
+    permission_classes = [IsDispatcher]
+
+    @extend_schema(
+        summary="Конфлікти аудиторій після імпорту із САЗ",
+        description=(
+            "Звіт для диспетчера (US-09, FR-013): накладки, виявлені під час імпорту розкладу, - аудиторія, час "
+            "перетину, обидва заняття з групою й викладачем і їхні поточні аудиторії. Найближчі першими. "
+            "Якщо конфліктів немає, message містить «Конфліктів не виявлено»."
+        ),
+        parameters=[ConflictQuerySerializer],
+        responses={200: ConflictListResponseSerializer, 400: ErrorResponseSerializer, 403: ErrorResponseSerializer},
+    )
+    def get(self, request, format=None):
+        query = ConflictQuerySerializer(data=request.query_params)
+        if not query.is_valid():
+            return Response(get_validation_error_response(query.errors), status=status.HTTP_400_BAD_REQUEST)
+        params = query.validated_data
+
+        items = _conflicts_queryset()
+        if params["status"] != "all":
+            items = items.filter(status=params["status"])
+        offset = params["offset"]
+        items = items.order_by("overlap_start", "id")[offset : offset + params["limit"]]
+
+        payload = [_conflict_payload(conflict) for conflict in items]
+        data = {"conflicts": payload, "message": None if payload else NO_CONFLICTS_MESSAGE}
+        return Response(ConflictListResponseSerializer(data).data, status=status.HTTP_200_OK)
+
+
+class ConflictAlternativesAPIView(APIView):
+    permission_classes = [IsDispatcher]
+
+    @extend_schema(
+        summary="Підібрати аудиторію для розв'язання конфлікту",
+        description=(
+            "FR-014: вільні аудиторії для одного із занять конфлікту (lesson_id) за тими самими правилами, що й "
+            "FR-010: доступні, не менші за місткість аудиторії конфлікту, без активних бронювань на час заняття. "
+            "Саму аудиторію конфлікту не пропонують - вона лишається другому заняттю. Початковий пошук - у корпусі "
+            "аудиторії конфлікту; expand=true розширює його на інші корпуси."
+        ),
+        parameters=[ConflictAlternativesQuerySerializer],
+        responses={
+            200: RoomAlternativesResponseSerializer,
+            400: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request, pk, format=None):
+        conflict = Conflict.objects.select_related("room", "first_lesson", "second_lesson").filter(pk=pk).first()
+        if conflict is None:
+            return not_found_response("Конфлікт", pk)
+
+        query = ConflictAlternativesQuerySerializer(data=request.query_params)
+        if not query.is_valid():
+            return Response(get_validation_error_response(query.errors), status=status.HTTP_400_BAD_REQUEST)
+        params = query.validated_data
+
+        if conflict.status == Conflict.ConflictStatus.RESOLVED:
+            return conflict_response("Конфлікт уже вирішено")
+        lessons = {conflict.first_lesson_id: conflict.first_lesson, conflict.second_lesson_id: conflict.second_lesson}
+        lesson = lessons.get(params["lesson_id"])
+        if lesson is None:
+            errors = {"lesson_id": ["Заняття не належить до цього конфлікту"]}
+            return Response(get_validation_error_response(errors), status=status.HTTP_400_BAD_REQUEST)
+
+        building = params.get("building", conflict.room.building)
+        expanded = params["expand"]
+        candidates = Room.objects.all() if expanded else Room.objects.filter(building=building)
+        rooms = suggest_rooms(
+            candidates,
+            min_capacity=params.get("min_capacity", conflict.room.capacity),
+            busy_room_ids=conflicts.busy_room_ids(conflict, lesson),
+            preferred_building=building,
+        )
+
+        message = None
+        if not rooms and expanded:
+            message = "Вільних аудиторій потрібної місткості немає в жодному корпусі."
+        elif not rooms:
+            message = f"У корпусі {building} немає вільних аудиторій потрібної місткості. Спробуйте інші корпуси."
+
+        result = {"building": building, "expanded": expanded, "rooms": rooms, "message": message}
+        return Response(RoomAlternativesResponseSerializer(result).data, status=status.HTTP_200_OK)
+
+
+class ConflictResolveAPIView(APIView):
+    permission_classes = [IsDispatcher]
+
+    @extend_schema(
+        summary="Розв'язати конфлікт аудиторій",
+        description=(
+            "FR-014: диспетчер призначає одному із занять конфлікту іншу аудиторію. Друге заняття, яке через "
+            "конфлікт лишилося без бронювання, отримує звільнену аудиторію, а конфлікт стає вирішеним. "
+            "Перед збереженням перевіряється, що нові призначення не створюють накладок (інакше 409). "
+            "Предмет, група й час занять не змінюються; перенесення записується в аудит-лог."
+        ),
+        request=ConflictResolveSerializer,
+        responses={
+            200: ConflictSerializer,
+            400: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request, pk, format=None):
+        conflict = _conflicts_queryset().filter(pk=pk).first()
+        if conflict is None:
+            return not_found_response("Конфлікт", pk)
+
+        serializer = ConflictResolveSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(get_validation_error_response(serializer.errors), status=status.HTTP_400_BAD_REQUEST)
+        params = serializer.validated_data
+
+        lesson = Lesson.objects.filter(pk=params["lesson_id"]).first()
+        if lesson is None:
+            return unknown_reference_response("lesson_id", "Заняття")
+        new_room = Room.objects.filter(pk=params["room_id"]).first()
+        if new_room is None:
+            return unknown_reference_response("room_id", "Аудиторію")
+        if not new_room.is_available:
+            return conflict_response("Аудиторія недоступна для використання")
+
+        try:
+            conflicts.resolve(conflict, lesson, new_room, params["reason"], request.user)
+        except conflicts.ConflictResolutionError as error:
+            if error.field is None:
+                return conflict_response(str(error))
+            errors = {error.field: [str(error)]}
+            return Response(get_validation_error_response(errors), status=status.HTTP_400_BAD_REQUEST)
+        except conflicts.ConflictRoomStillBusyError as error:
+            return conflict_response(str(error))
+
+        resolved = _conflicts_queryset().get(pk=pk)
+        return Response(ConflictSerializer(_conflict_payload(resolved)).data, status=status.HTTP_200_OK)
 
 
 # ==========================================

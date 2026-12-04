@@ -335,3 +335,55 @@ class StudentDisciplineCreateSerializer(serializers.Serializer):
 
 class StudentDisciplineUpdateSerializer(serializers.Serializer):
     group_id = serializers.UUIDField(help_text="ID нової групи")
+
+
+# --- Ресурс: Конфлікти імпорту із САЗ (US-09, FR-013, FR-014) ---
+class ConflictQuerySerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=["open", "resolved", "all"],
+        default="open",
+        help_text="Невирішені (типово), вирішені або всі конфлікти",
+    )
+    limit = serializers.IntegerField(min_value=1, max_value=200, default=50, help_text="Кількість записів")
+    offset = serializers.IntegerField(min_value=0, default=0, help_text="Зсув")
+
+
+class ConflictLessonSerializer(serializers.Serializer):
+    id = serializers.UUIDField(help_text="ID заняття")
+    subject = serializers.CharField(help_text="Назва дисципліни")
+    group = serializers.CharField(help_text="Академічна група")
+    teacher = serializers.CharField(allow_null=True, help_text="ПІБ викладача")
+    date = serializers.DateField()
+    start_time = serializers.TimeField()
+    end_time = serializers.TimeField()
+    booking_id = serializers.UUIDField(allow_null=True, help_text="Активне бронювання заняття; null, якщо його немає")
+    room = ScheduleRoomSerializer(allow_null=True, help_text="Поточна аудиторія заняття; null без бронювання")
+
+
+class ConflictSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    status = serializers.CharField(help_text="open - невирішений, resolved - вирішений")
+    room = ScheduleRoomSerializer(help_text="Аудиторія, у якій виникла накладка")
+    overlap_start = serializers.DateTimeField(help_text="Початок перетину занять")
+    overlap_end = serializers.DateTimeField(help_text="Кінець перетину занять")
+    detected_at = serializers.DateTimeField(help_text="Коли конфлікт виявлено під час імпорту")
+    resolved_at = serializers.DateTimeField(allow_null=True)
+    first_lesson = ConflictLessonSerializer(help_text="Заняття, що вже займало аудиторію")
+    second_lesson = ConflictLessonSerializer(help_text="Заняття, яке не вдалося забронювати")
+
+
+class ConflictListResponseSerializer(serializers.Serializer):
+    conflicts = ConflictSerializer(many=True)
+    message = serializers.CharField(allow_null=True, help_text="«Конфліктів не виявлено», якщо список порожній")
+
+
+class ConflictAlternativesQuerySerializer(RoomAlternativesQuerySerializer):
+    """Підбір вільної аудиторії для одного із занять конфлікту (FR-014, правила підбору FR-010)."""
+
+    lesson_id = serializers.UUIDField(help_text="Заняття конфлікту, якому шукаємо іншу аудиторію")
+
+
+class ConflictResolveSerializer(serializers.Serializer):
+    lesson_id = serializers.UUIDField(help_text="Заняття з конфлікту, якому призначається нова аудиторія")
+    room_id = serializers.UUIDField(help_text="Нова аудиторія для цього заняття")
+    reason = serializers.CharField(required=False, allow_blank=True, default="", help_text="Причина (для аудит-логу)")

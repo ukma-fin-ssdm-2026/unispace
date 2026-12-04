@@ -25,7 +25,7 @@ from django.db import DatabaseError, OperationalError, connections
 from django.urls import reverse
 from rest_framework import status
 
-from api.models import AcademicGroup, Booking, Conflict, Lesson, Room, SyncLog, User
+from api.models import AcademicGroup, Booking, Conflict, Lesson, Notification, Room, SyncLog, User
 from api.services.saz_import import import_schedule, run_sync
 from api.services.saz_parser import parse_schedule
 
@@ -115,6 +115,34 @@ def test_overlapping_lessons_in_same_room_are_recorded_as_conflicts(saz_rooms):
     assert conflict.room == saz_rooms["1-223"]
     assert conflict.status == Conflict.ConflictStatus.OPEN
     assert {conflict.first_lesson.subject, conflict.second_lesson.subject} == {"Бази даних", "Алгоритми"}
+
+
+@pytest.mark.req("FR-016")
+def test_teachers_of_both_lessons_are_notified_about_new_conflict(saz_rooms):
+    # Act
+    run_import()
+
+    # Assert: кожен із 2 конфліктів сповіщає обох викладачів (аудиторія, дата, час, заняття)
+    for conflict in Conflict.objects.select_related("first_lesson__teacher", "second_lesson__teacher"):
+        for lesson in (conflict.first_lesson, conflict.second_lesson):
+            notes = Notification.objects.filter(user=lesson.teacher, type="conflict_detected")
+            assert any("223 (корпус 1)" in note.message for note in notes), f"немає сповіщення для {lesson.teacher}"
+    note = Notification.objects.filter(type="conflict_detected").first()
+    assert "Алгоритми" in note.message and "Бази даних" in note.message
+
+
+@pytest.mark.req("FR-016")
+def test_repeated_import_does_not_repeat_conflict_notifications(saz_rooms):
+    # Arrange
+    run_import()
+    notifications_before = Notification.objects.filter(type="conflict_detected").count()
+
+    # Act
+    run_import()
+
+    # Assert
+    assert notifications_before > 0
+    assert Notification.objects.filter(type="conflict_detected").count() == notifications_before
 
 
 def test_repeated_import_creates_no_duplicates(saz_rooms):

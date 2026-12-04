@@ -35,6 +35,12 @@ def saz_import_view(request):
 
 
 @require_GET
+def conflicts_view(request):
+    """Конфлікти аудиторій після імпорту із САЗ (диспетчер, US-09, FR-014). Дані завантажує conflicts.js."""
+    return render(request, "conflicts.html")
+
+
+@require_GET
 def schedule_view(request):
     """Розклад занять за роллю користувача (студент, викладач, диспетчер). Дані завантажує schedule.js."""
     return render(request, "schedule.html")
@@ -44,6 +50,12 @@ def schedule_view(request):
 def my_disciplines(request):
     """Сторінка налаштування дисциплін та практичних груп студента."""
     return render(request, "my_disciplines.html")
+
+
+@require_GET
+def audit_log_view(request):
+    """Журнал аудиту бронювань (диспетчер). Дані завантажує audit_log.js із GET /api/v1/audit-logs/."""
+    return render(request, "audit_log.html")
 
 
 @require_GET

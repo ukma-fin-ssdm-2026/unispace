@@ -147,83 +147,79 @@ document.addEventListener('unispace:user', (event) => {
         modal.classList.toggle('active', open);
     }
 
-    function selectable(node, onSelect) {
-        node.addEventListener('click', onSelect);
-        node.addEventListener('keydown', (keyEvent) => {
+    /**
+     * Картка вибору (заняття чи аудиторії) у списку container: клік або Enter/пробіл виділяє її й викликає onSelect.
+     * Спільна для обох кроків вікна розв'язання, щоб розмітка й поведінка вибору були в одному місці.
+     */
+    function optionCard(container, title, metaTexts, onSelect) {
+        const card = el('div', { className: 'room-option', attrs: { tabindex: '0', role: 'button' } }, [
+            el('div', {}, [
+                el('div', { className: 'room-option-title', text: title }),
+                el('div', { className: 'room-option-meta' }, metaTexts.map((text) => el('span', { text }))),
+            ]),
+            el('i', { className: 'fa-regular fa-circle-check' }),
+        ]);
+        const choose = () => {
+            container.querySelectorAll('.room-option').forEach((other) => other.classList.remove('selected'));
+            card.classList.add('selected');
+            onSelect();
+        };
+        card.addEventListener('click', choose);
+        card.addEventListener('keydown', (keyEvent) => {
             if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
                 keyEvent.preventDefault();
-                onSelect();
+                choose();
             }
         });
+        container.append(card);
+        return choose;
     }
 
-    function markSelected(container, node) {
-        container.querySelectorAll('.room-option').forEach((option) => option.classList.remove('selected'));
-        node.classList.add('selected');
+    function lessonRoomNote(lesson) {
+        return lesson.room
+            ? `заброньовано: ${roomLabel(lesson.room)}`
+            : `за САЗ: ${roomLabel(current.room)}, але аудиторію вже зайнято`;
+    }
+
+    function roomFeatures(room) {
+        return [
+            `${room.capacity} місць`,
+            room.projector_working ? 'проєктор' : null,
+            room.has_computers ? "комп'ютери" : null,
+        ].filter(Boolean);
     }
 
     function renderLessonChoice() {
         lessonChoice.replaceChildren();
-        [current.first_lesson, current.second_lesson].forEach((lesson) => {
-            const option = el('div', { className: 'room-option', attrs: { tabindex: '0', role: 'button' } }, [
-                el('div', {}, [
-                    el('div', { className: 'room-option-title', text: lessonTitle(lesson) }),
-                    el('div', { className: 'room-option-meta' }, [
-                        el('span', { text: lesson.teacher || 'Викладача не вказано' }),
-                        el('span', {
-                            text: lesson.room
-                                ? `заброньовано: ${roomLabel(lesson.room)}`
-                                : `за САЗ: ${roomLabel(current.room)}, але аудиторію вже зайнято`,
-                        }),
-                    ]),
-                ]),
-                el('i', { className: 'fa-regular fa-circle-check' }),
-            ]);
-            const choose = () => {
-                markSelected(lessonChoice, option);
-                selectedLesson = lesson;
-                void loadAlternatives(false);
-            };
-            selectable(option, choose);
-            lessonChoice.append(option);
-            // За замовчуванням переносимо заняття, якому через конфлікт не вдалося забронювати аудиторію
-            if (!lesson.room && !selectedLesson) choose();
-        });
-        if (!selectedLesson) {
-            lessonChoice.querySelector('.room-option')?.click();
-        }
+        const choosers = [current.first_lesson, current.second_lesson].map((lesson) => ({
+            lesson,
+            choose: optionCard(
+                lessonChoice,
+                lessonTitle(lesson),
+                [lesson.teacher || 'Викладача не вказано', lessonRoomNote(lesson)],
+                () => {
+                    selectedLesson = lesson;
+                    void loadAlternatives(false);
+                },
+            ),
+        }));
+        // За замовчуванням переносимо заняття, якому через конфлікт не вдалося забронювати аудиторію
+        const preferred = choosers.find(({ lesson }) => !lesson.room) || choosers[0];
+        preferred.choose();
     }
 
     function renderRooms(result) {
         roomList.replaceChildren();
         selectedRoomId = null;
         confirmButton.disabled = true;
-
-        if (result.message) {
-            showNotice(resolveNotice, 'info', result.message);
-        } else {
-            hideNotice(resolveNotice);
-        }
         expandButton.hidden = result.expanded;
+        if (result.message) showNotice(resolveNotice, 'info', result.message);
+        else hideNotice(resolveNotice);
 
-        result.rooms.forEach((room) => {
-            const features = [`${room.capacity} місць`];
-            if (room.projector_working) features.push('проєктор');
-            if (room.has_computers) features.push("комп'ютери");
-            const option = el('div', { className: 'room-option', attrs: { tabindex: '0', role: 'button' } }, [
-                el('div', {}, [
-                    el('div', { className: 'room-option-title', text: roomLabel(room) }),
-                    el('div', { className: 'room-option-meta' }, features.map((f) => el('span', { text: f }))),
-                ]),
-                el('i', { className: 'fa-regular fa-circle-check' }),
-            ]);
-            selectable(option, () => {
-                markSelected(roomList, option);
-                selectedRoomId = room.id;
-                confirmButton.disabled = false;
-            });
-            roomList.append(option);
-        });
+        result.rooms.forEach((room) => optionCard(roomList, roomLabel(room), roomFeatures(room), () => {
+            selectedRoomId = room.id;
+            confirmButton.disabled = false;
+        }));
     }
 
     async function loadAlternatives(expand) {

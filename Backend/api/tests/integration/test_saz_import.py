@@ -28,10 +28,12 @@ from rest_framework import status
 from api.models import AcademicGroup, Booking, Conflict, Lesson, Notification, Room, SyncLog, User
 from api.services.saz_import import import_schedule, run_sync
 from api.services.saz_parser import parse_schedule
+from api.tests.saz_docx_factory import economics_like_docx
 
 pytestmark = [pytest.mark.django_db, pytest.mark.req("FR-004")]
 
 HTML = (Path(__file__).parent.parent / "fixtures" / "saz" / "schedule_preview.html").read_text(encoding="utf-8")
+DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 SEMESTER_START = date(2026, 9, 1)  # вівторок першого тижня; понеділок тижня 1 - 31.08.2026
 
 
@@ -268,6 +270,46 @@ def test_dispatcher_imports_schedule_and_sees_result(api_client, dispatcher, saz
     assert body["summary"]["lessons_created"] == 13
     assert body["summary"]["conflicts_created"] == 2
     assert SyncLog.objects.get(pk=body["id"]).status == SyncLog.SyncStatus.SUCCESS
+
+
+@pytest.mark.req("FR-005")
+def test_dispatcher_imports_faculty_schedule_from_word_file(api_client, dispatcher):
+    # Arrange: розклад факультету у форматі Word (.docx), як у ФЕН
+    api_client.force_authenticate(user=dispatcher)
+    page = SimpleUploadedFile("rozklad.docx", economics_like_docx(), content_type=DOCX_TYPE)
+
+    # Act
+    response = api_client.post(
+        reverse("sync-trigger"), {"file": page, "semester_start": "2026-09-01"}, format="multipart"
+    )
+
+    # Assert: 5 рядків розкладу дають 13 + 13 + 1 + 10 + 1 занять
+    body = response.json()
+    assert response.status_code == status.HTTP_201_CREATED
+    assert body["status"] == "success"
+    assert body["summary"]["lessons_created"] == 38
+    assert User.objects.filter(full_name="І.Д. Тестенко", role=User.RoleChoices.TEACHER).exists()
+    assert AcademicGroup.objects.filter(name__startswith="ТЕСТ1, ТЕСТ2, 1 р.н.").exists()
+
+
+@pytest.mark.req("REL-002")
+def test_old_word_file_returns_failed_sync_with_advice(api_client, dispatcher):
+    # Arrange: старий двійковий формат Word (.doc)
+    api_client.force_authenticate(user=dispatcher)
+    old_word = bytes.fromhex("d0cf11e0a1b11ae1") + b"\x00" * 512
+    page = SimpleUploadedFile("rozklad.doc", old_word, content_type="application/msword")
+
+    # Act
+    response = api_client.post(
+        reverse("sync-trigger"), {"file": page, "semester_start": "2026-09-01"}, format="multipart"
+    )
+
+    # Assert: контрольована відмова з порадою, жодного заняття
+    body = response.json()
+    assert response.status_code == status.HTTP_201_CREATED
+    assert body["status"] == "failed"
+    assert "збережіть як .docx" in body["error_message"]
+    assert not Lesson.objects.exists()
 
 
 @pytest.mark.req("FR-005")

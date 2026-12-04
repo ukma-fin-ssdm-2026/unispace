@@ -1,0 +1,38 @@
+{% extends 'layout.html' %}
+{% load static %}
+<!-- Примітка щодо використання ШІ: сторінку згенеровано ШІ (Claude) у стилі наявного макета. -->
+
+{% block title %}Сповіщення - UniSpace{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="page-header">
+        <div>
+            <h1>Сповіщення</h1>
+            <p class="page-subtitle">Зміни аудиторій ваших занять і конфлікти розкладу.</p>
+        </div>
+        <div class="notification-toolbar">
+            <button id="btn-unread-only" class="btn btn-outline" aria-pressed="false">
+                <i class="fa-regular fa-envelope"></i> <span>Лише непрочитані</span>
+            </button>
+            <button id="btn-read-all" class="btn btn-primary" disabled>
+                <i class="fa-solid fa-check-double"></i> Прочитати всі
+            </button>
+        </div>
+    </div>
+
+    <div id="page-notice" hidden></div>
+    <div id="notifications">
+        <div class="state-message"><i class="fa-solid fa-spinner fa-spin"></i>Завантаження сповіщень…</div>
+    </div>
+    <div class="notification-more">
+        <button id="btn-more" class="btn btn-outline" hidden><i class="fa-solid fa-angle-down"></i> Показати ще</button>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/notifications.js' %}"></script>
+{% endblock %}

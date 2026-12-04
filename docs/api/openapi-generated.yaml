@@ -845,6 +845,118 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/notifications/:
+    get:
+      operationId: v1_notifications_retrieve
+      description: 'Сповіщення поточного користувача (FR-015, FR-016): про зміну аудиторії
+        заняття його групи та про конфлікти розкладу його занять. Найновіші першими;
+        unread_count - кількість усіх непрочитаних.'
+      summary: Мої сповіщення
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+        description: Кількість сповіщень
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Зсув
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+          default: false
+        description: true - лише непрочитані
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/{id}/read/:
+    post:
+      operationId: v1_notifications_read_create
+      description: Повторний виклик нічого не змінює. Чуже або неіснуюче сповіщення
+        - 404.
+      summary: Позначити сповіщення прочитаним
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: v1_notifications_read_all_create
+      summary: Позначити всі мої сповіщення прочитаними
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationReadAllResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/rooms/:
     get:
       operationId: v1_rooms_list
@@ -1667,6 +1779,60 @@ components:
           type: string
       required:
       - status
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        type:
+          type: string
+          readOnly: true
+          description: room_changed - зміна аудиторії, conflict_detected - конфлікт
+            розкладу
+        message:
+          type: string
+          title: Текст сповіщення
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Дата створення
+        is_read:
+          type: boolean
+          title: Прочитано
+      required:
+      - created_at
+      - id
+      - message
+      - type
+    NotificationListResponse:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+          description: Сповіщення користувача, найновіші першими
+        unread_count:
+          type: integer
+          description: Скільки всього непрочитаних сповіщень
+      required:
+      - notifications
+      - unread_count
+    NotificationReadAllResponse:
+      type: object
+      properties:
+        updated:
+          type: integer
+          description: Скільки сповіщень позначено прочитаними
+        unread_count:
+          type: integer
+          description: Скільки непрочитаних лишилося (0)
+      required:
+      - unread_count
+      - updated
     PatchedRoomWrite:
       type: object
       description: Вхідні дані для створення й редагування аудиторії диспетчером (FR-008).
@@ -1857,13 +2023,13 @@ components:
     SazImportRequest:
       type: object
       description: 'Ручний імпорт розкладу САЗ (FR-004, FR-005): збережена сторінка
-        попереднього перегляду розкладу.'
+        САЗ або файл розкладу факультету (.docx).'
       properties:
         file:
           type: string
           format: uri
           description: HTML-сторінка розкладу з my.ukma.edu.ua/schedule/preview/...
-            (до 5 МБ)
+            або файл розкладу Word .docx (до 5 МБ)
         semester_start:
           type: string
           format: date

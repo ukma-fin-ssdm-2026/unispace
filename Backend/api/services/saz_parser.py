@@ -2,11 +2,16 @@
 Парсер розкладу САЗ НаУКМА (FR-004): адаптер, ізольований від бази даних (A-001, R-001).
 
 САЗ не має публічного API і показує розклад лише після входу, тому UniSpace не завантажує сторінку сам,
-а розбирає збережену диспетчером HTML-сторінку попереднього перегляду розкладу
-(my.ukma.edu.ua/schedule/preview/...). Це таблиця, згенерована з xlsx-файлу:
-колонки «День | Час | Дисципліна, викладач | Група | Тижні | Аудиторія», дні й час об'єднано через rowspan.
+а розбирає файл, який завантажує диспетчер:
+- збережену HTML-сторінку попереднього перегляду розкладу (my.ukma.edu.ua/schedule/preview/...);
+- або файл розкладу факультету у форматі Word (.docx) - його таблицю читає saz_docx.
 
-Парсер використовує лише стандартну бібліотеку (html.parser), щоб не додавати залежностей.
+В обох випадках це таблиця з колонками «День | Час | Дисципліна, викладач | Група | Тижні | Аудиторія»
+(назви можуть відрізнятися: «Тиждень», «Ауд.», порожня клітинка замість «День»), дні й час об'єднано по вертикалі.
+Колонки знаходяться за назвами в заголовку, тож об'єднані по горизонталі клітинки (як у файлах факультетів)
+не зсувають розбір. Старий формат Word (.doc) відхиляється з порадою зберегти файл як .docx.
+
+Парсер використовує лише стандартну бібліотеку (html.parser, zipfile, xml.etree), щоб не додавати залежностей.
 Якщо розмітка зміниться так, що таблицю розкладу не знайдено, кидається SazParseError:
 імпорт тоді не змінює вже імпортовані дані (REL-002).
 
@@ -20,15 +25,39 @@ from datetime import time
 from html.parser import HTMLParser
 
 DAYS = {"понеділок": 0, "вівторок": 1, "середа": 2, "четвер": 3, "пятниця": 4, "субота": 5, "неділя": 6}
-HEADER = ["день", "час", "дисципліна, викладач", "група", "тижні", "аудиторія"]
 LECTURE = "лекція"
+# Позначки групи, які означають усіх студентів потоку, тобто лекційний потік.
+LECTURE_ALIASES = {LECTURE, "всі", "усі", "потік"}
+# Назви колонок у заголовку таблиці: ключ - поле рядка розкладу, значення - допустимі назви (без крапок).
+COLUMN_NAMES = {
+    "day": ("день",),
+    "time": ("час",),
+    "subject": ("дисципліна", "дисципліна, викладач"),
+    "group": ("група",),
+    "weeks": ("тижні", "тиждень"),
+    "room": ("аудиторія", "ауд"),
+}
+REQUIRED_COLUMNS = {"time", "subject", "group", "weeks", "room"}
 
 # Текст клітинок уже нормалізовано (пробіли зведено до одного), тож у шаблонах достатньо « ?» замість «\s*»;
 # квантифікатори обмежено, щоб уникнути надлінійного перебору (SonarCloud python:S5852).
 _TIME_RANGE = re.compile(r"(\d{1,2})[:.](\d{2}) ?[-–] ?(\d{1,2})[:.](\d{2})")
-_ROOM = re.compile(r"(\d{1,3}) ?- ?(\d{1,4})")
-_TEACHER = re.compile(r"[А-ЯІЇЄҐ]\. ?(?:[А-ЯІЇЄҐ]\. ?)?[А-ЯІЇЄҐ][а-яіїєґ'’ʼ`-]{1,40}$")
-_SPECIALTY = re.compile(r"Спеціальність ?[\"«“]([^\"»”]{1,150})[\"»”] ?, ?(\d{1,2}) ?р\.? ?н", re.IGNORECASE)
+# Номер аудиторії може мати літеру («3-403б», «9-17а»), але «309онлайн» - це аудиторія 309 і примітка.
+_ROOM = re.compile(r"(\d{1,3}) ?- ?(\d{1,4}(?:[а-яіїєґa-z](?![а-яіїєґa-z]))?)")
+_SURNAME = r"[А-ЯІЇЄҐ][а-яіїєґ'’ʼ`-]{1,40}"
+_INITIALS = r"[А-ЯІЇЄҐ]\. ?(?:[А-ЯІЇЄҐ]\.?)?"  # «В.С.», «Я.», «Ю.О» (без останньої крапки)
+# Посада перед ПІБ: «ст. викл.», «ст.викл.» (зокрема з латинською «c»), «викл.», «доц.», «проф.», «асист.».
+_TITLE = r"(?:[сc]т\. ?викл\.|викл\.|доц\.|проф\.|асист\.)"
+_TEACHER_INITIALS_FIRST = re.compile(rf"({_INITIALS}) ?({_SURNAME})\.?$")  # «В.С. Проценко», «Я. Абсалямова»
+_TEACHER_SURNAME_FIRST = re.compile(rf"({_SURNAME}) ({_INITIALS})\.*$")  # «Піроженко І.Д.»
+_TEACHER_FULL_NAME_LINE = re.compile(rf"^(?:{_TITLE} ?)?{_SURNAME} {_SURNAME}$")  # окремий рядок «Денис Азаров»
+_SUBJECT_TAIL = re.compile(rf"(?:[ ,/–-]|{_TITLE})+$", re.IGNORECASE)
+_VACANCY = re.compile(r" ?вакансія$", re.IGNORECASE)
+_SPECIALTY = re.compile(r"Спеціальність ?[\"«“]([^\"»”]{1,150})[\"»”] ?,? ?(\d{1,2}) ?р\.? ?н", re.IGNORECASE)
+# Запасний варіант для файлів факультетів без рядка «Спеціальність»: освітня програма і рік навчання.
+_PROGRAM = re.compile(r"Освітня програма ?[\"«“]?([^\"«»“”]{1,150}?)[\"»”]? ?,? ?рівень", re.IGNORECASE)
+_STUDY_YEAR = re.compile(r"(\d{1,2}) ?(?:рік|р\.) ?навчан|БП ?- ?(\d{1,2})|(\d{1,2}) ?р\. ?н", re.IGNORECASE)
+_DOC_SIGNATURE = bytes.fromhex("d0cf11e0a1b11ae1")  # старий двійковий формат Word (.doc)
 _ONLINE_ONLY = {"дистанційно", "онлайн"}
 
 # Межі rowspan/colspan (REL-H04): у справжніх сторінках САЗ rowspan до ~20 (день), colspan до 6 (ширина таблиці).
@@ -43,7 +72,7 @@ MAX_WEEK = 30
 
 
 class SazParseError(ValueError):
-    """Сторінка не схожа на розклад САЗ: таблицю або заголовок не знайдено."""
+    """Файл не схожий на розклад: таблицю, заголовок чи спеціальність не знайдено або формат не підтримується."""
 
 
 @dataclass(frozen=True)
@@ -153,7 +182,7 @@ def _normalize(text):
 
 
 def _day_index(text):
-    key = re.sub(r"['’ʼ`]", "", text).strip().lower()
+    key = re.sub(r"[\s'’ʼ`]", "", text).lower()  # «П'ятниця», «П `ятниця»
     return DAYS.get(key)
 
 
@@ -197,16 +226,38 @@ def parse_room(text):
 
 
 def split_subject_and_teacher(text):
-    """«Функціональне програмування, доц. В.С. Проценко» -> («Функціональне програмування», «В.С. Проценко»)."""
-    subject, _, rest = _normalize(text).rpartition(",")
-    if not subject:
-        return _normalize(text), ""
-    match = _TEACHER.search(rest.strip())
-    if not match:
-        return subject.strip(), ""
-    teacher = re.sub(r"\. ?", ". ", match.group(0)).strip()
-    teacher = re.sub(r"\. (?=[А-ЯІЇЄҐ]\.)", ".", teacher)  # «В. С. Проценко» -> «В.С. Проценко»
-    return subject.strip(), teacher
+    """
+    Розділяє клітинку «Дисципліна, викладач» на назву дисципліни і викладача («В.С. Проценко»).
+
+    Підтримувані записи:
+    - «Функціональне програмування, доц. В.С. Проценко» (САЗ);
+    - «Англійська мова<табуляція>доц. Я. Абсалямова», «Політична економія<новий рядок>ст.викл. Палієнко Т.П.»
+      і «Англійська мова ст. викл. Піроженко І.Д.» (файли факультетів; прізвище перед ініціалами
+      зводиться до того самого вигляду «Т.П. Палієнко»);
+    - «Вступна лекція<новий рядок>Сергій Квіт» - повне ім'я окремим рядком;
+    - «Англійська мова Вакансія» - викладача ще не призначено.
+    """
+    lines = [_normalize(line) for line in re.split(r"[\n\t]", text)]
+    lines = [line for line in lines if line]
+    if not lines:
+        return "", ""
+    joined = re.sub(r"\.{2,}$", ".", " ".join(lines))
+
+    for pattern, initials_group, surname_group in (
+        (_TEACHER_INITIALS_FIRST, 1, 2),
+        (_TEACHER_SURNAME_FIRST, 2, 1),
+    ):
+        match = pattern.search(joined)
+        if match:
+            initials = "".join(f"{letter}." for letter in re.findall(r"[А-ЯІЇЄҐ]", match.group(initials_group)))
+            subject = _SUBJECT_TAIL.sub("", joined[: match.start()])
+            if subject:
+                return subject, f"{initials} {match.group(surname_group)}"
+
+    if len(lines) > 1 and _TEACHER_FULL_NAME_LINE.match(lines[-1]):
+        teacher = re.sub(rf"^{_TITLE} ?", "", lines[-1], flags=re.IGNORECASE)
+        return _SUBJECT_TAIL.sub("", " ".join(lines[:-1])), teacher
+    return _VACANCY.sub("", joined), ""
 
 
 def _parse_time(text):
@@ -226,6 +277,63 @@ def _parse_time(text):
     return start, end
 
 
+def parse_schedule_file(content):
+    """
+    Розбирає завантажений файл розкладу. Тип визначається за вмістом, а не за розширенням:
+    - .docx (zip-архів) - таблиця з документа Word (saz_docx);
+    - .doc (старий двійковий формат Word) - відхиляється з порадою зберегти як .docx;
+    - інакше - HTML-сторінка САЗ; невалідні байти UTF-8 замінюються, а не валять імпорт.
+    """
+    if isinstance(content, str):
+        return parse_schedule(content)
+    if content.startswith(_DOC_SIGNATURE):
+        raise SazParseError(
+            "Старий формат Word (.doc) не підтримується: відкрийте файл у Word "
+            "і збережіть як .docx (Файл → Зберегти як)"
+        )
+    if content.startswith(b"PK"):
+        return parse_docx_schedule(content)
+    return parse_schedule(content.decode("utf-8", errors="replace"))
+
+
+def parse_docx_schedule(data):
+    """Повертає ParsedSchedule з таблиці розкладу у файлі Word (.docx)."""
+    from .saz_docx import DocxReadError, read_tables
+
+    try:
+        tables = read_tables(data)
+    except DocxReadError as error:
+        raise SazParseError(str(error)) from error
+    for context, rows in tables:
+        for header_index, header in enumerate(rows):
+            columns = _header_columns([cell.text for cell in header])
+            if columns is None:
+                continue
+            before_header = " ".join(cell.text for row in rows[:header_index] for cell in row if cell.text)
+            records = (
+                (number, _docx_row_values(row, header, columns))
+                for number, row in enumerate(rows[header_index + 1 :], start=header_index + 2)
+            )
+            return _build_schedule(records, f"{context} {before_header}")
+    raise SazParseError("У файлі Word не знайдено таблицю розкладу: заголовок «День | Час | Дисципліна, викладач ...»")
+
+
+def _docx_row_values(row, header, columns):
+    """
+    Значення полів рядка Word. Ширина клітинок у рядках буває різною («Група» в заголовку займає 3 колонки,
+    а в рядку - 1), тож якщо клітинок у рядку стільки ж, скільки потрібних колонок у заголовку, їх зіставляють
+    за порядком; інакше - за колонкою сітки, з якої починається відповідна клітинка заголовка.
+    """
+    used = max(columns.values()) + 1  # у заголовку бувають зайві порожні клітинки праворуч
+    if used <= len(row) <= len(header):
+        return {key: row[index].text for key, index in columns.items()}
+    values = {}
+    for key, index in columns.items():
+        start = header[index].start
+        values[key] = next((cell.text for cell in row if cell.start <= start < cell.start + cell.span), "")
+    return values
+
+
 def parse_schedule(html):
     """Повертає ParsedSchedule зі сторінки попереднього перегляду розкладу САЗ."""
     collector = _TableCollector()
@@ -233,27 +341,82 @@ def parse_schedule(html):
 
     for table in collector.tables:
         grid = _expand_spans(table)
-        header_index = next(
-            (i for i, row in enumerate(grid) if [c.lower() for c in row[:6]] == HEADER),
-            None,
-        )
-        if header_index is not None:
-            break
-    else:
-        raise SazParseError("Таблицю розкладу САЗ не знайдено: заголовок «День | Час | Дисципліна, викладач ...»")
+        found = _locate_header(grid)
+        if found is not None:
+            header_index, columns = found
+            context = " ".join(_normalize(cell) for row in grid[:header_index] for cell in row if cell)
+            width = max(columns.values()) + 1
+            records = (
+                (number, {key: (row + [""] * width)[index] for key, index in columns.items()})
+                for number, row in enumerate(grid[header_index + 1 :], start=header_index + 2)
+            )
+            return _build_schedule(records, context)
+    raise SazParseError("Таблицю розкладу САЗ не знайдено: заголовок «День | Час | Дисципліна, викладач ...»")
 
-    page_text = " ".join(_normalize(cell) for row in grid[:header_index] for cell in row if cell)
-    match = _SPECIALTY.search(page_text)
-    if not match:
-        raise SazParseError("Не знайдено спеціальність і рік навчання в заголовку розкладу")
-    schedule = ParsedSchedule(specialty=_normalize(match.group(1)), year=int(match.group(2)))
+
+def _header_columns(row):
+    """Номери колонок за назвами в рядку заголовка або None, якщо це не заголовок розкладу."""
+    names = [_normalize(cell).lower().rstrip(".") for cell in row]
+    columns = {}
+    for index, name in enumerate(names):
+        for key, allowed in COLUMN_NAMES.items():
+            if key not in columns and name in allowed:
+                columns[key] = index
+    if not REQUIRED_COLUMNS <= columns.keys():
+        return None
+    if "day" not in columns:
+        # У файлах факультетів над колонкою днів буває порожня клітинка: тоді це колонка зліва від «Час».
+        day = columns["time"] - 1
+        if day < 0 or names[day]:
+            return None
+        columns["day"] = day
+    return columns
+
+
+def _locate_header(grid):
+    for index, row in enumerate(grid):
+        columns = _header_columns(row)
+        if columns is not None:
+            return index, columns
+    return None
+
+
+def _detect_specialty(text):
+    """Спеціальність і рік навчання із заголовка розкладу; якщо їх немає - освітня програма і рік."""
+    text = _normalize(text)
+    match = _SPECIALTY.search(text)
+    if match:
+        return _normalize(match.group(1)), int(match.group(2))
+    program, year = _PROGRAM.search(text), _STUDY_YEAR.search(text)
+    if program and year:
+        return _normalize(program.group(1)), int(next(value for value in year.groups() if value))
+    raise SazParseError("Не знайдено спеціальність (або освітню програму) і рік навчання в заголовку розкладу")
+
+
+def _clean(text):
+    """Прибирає зайві скісні риски з країв клітинки: «5 / » -> «5», «лекція / » -> «лекція»."""
+    return _normalize(text).strip(" /")
+
+
+def _group_label(text):
+    """«лекція / » -> «лекція», «1ек» -> «1 ек» (у файлі пишуть і так, і «1 ек»), «всі» -> «лекція»."""
+    group = re.sub(r"(\d)(?=[а-яіїєґa-z])", r"\1 ", _clean(text).lower())
+    return LECTURE if not group or group in LECTURE_ALIASES else group
+
+
+def _build_schedule(records, context):
+    """Будує ParsedSchedule з рядків (номер_рядка, {поле: текст}) таблиці розкладу."""
+    specialty, year = _detect_specialty(context)
+    schedule = ParsedSchedule(specialty=specialty, year=year)
 
     current_weekday = None
     last_start = None
 
-    for number, row in enumerate(grid[header_index + 1 :], start=header_index + 2):
-        day, slot, subject_cell, group, weeks_cell, room_cell = (row + [""] * 6)[:6]
-        if not subject_cell:
+    for number, values in records:
+        day, slot = _normalize(values["day"]), _normalize(values["time"])
+        subject_cell, group = values["subject"], _group_label(values["group"])
+        weeks_cell, room_cell = _clean(values["weeks"]), _clean(values["room"])
+        if not _normalize(subject_cell):
             continue  # порожній слот
         weekday, times = _day_index(day), _parse_time(slot)
         if weekday is None and not day.strip() and times is not None and current_weekday is not None:
@@ -279,9 +442,9 @@ def parse_schedule(html):
                 end=times[1],
                 subject=subject,
                 teacher=teacher,
-                group=_normalize(group).lower() or LECTURE,
+                group=group,
                 weeks=weeks,
-                room_raw=_normalize(room_cell),
+                room_raw=room_cell,
                 room=room,
                 online_only=online_only,
             )

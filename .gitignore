@@ -253,3 +253,6 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/windows
+
+# Справжні файли розкладу факультетів з іменами викладачів - лише для локальної перевірки імпорту САЗ
+Backend/api/tests/fixtures/saz/local_*

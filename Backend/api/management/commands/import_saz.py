@@ -1,8 +1,9 @@
 """
-python manage.py import_saz <шлях_до_html> --semester-start 2026-09-01
+python manage.py import_saz <шлях_до_файлу> --semester-start 2026-09-01
 
-Імпорт розкладу САЗ із збереженої HTML-сторінки (FR-004) з консолі, з тим самим журналом синхронізації,
-що й POST /api/v1/sync/. Примітка щодо використання ШІ: команду згенеровано ШІ (Claude).
+Імпорт розкладу САЗ із збереженої HTML-сторінки або файлу Word .docx (FR-004) з консолі,
+з тим самим журналом синхронізації, що й POST /api/v1/sync/.
+Примітка щодо використання ШІ: команду згенеровано ШІ (Claude).
 """
 
 from datetime import date
@@ -17,10 +18,10 @@ SUMMARY_COUNTERS = ("lessons_created", "lessons_updated", "bookings_created", "c
 
 
 class Command(BaseCommand):
-    help = "Імпортує розклад із збереженої HTML-сторінки САЗ"
+    help = "Імпортує розклад із збереженої HTML-сторінки САЗ або файлу розкладу Word (.docx)"
 
     def add_arguments(self, parser):
-        parser.add_argument("path", help="Збережена сторінка my.ukma.edu.ua/schedule/preview/...")
+        parser.add_argument("path", help="Збережена сторінка my.ukma.edu.ua/schedule/preview/... або файл .docx")
         parser.add_argument("--semester-start", required=True, help="Будь-який день першого тижня, РРРР-ММ-ДД")
 
     def handle(self, *args, **options):
@@ -56,5 +57,8 @@ def _parse_semester_start(value):
 
 
 def _read_page(path):
-    """Збережена сторінка САЗ може містити невалідні байти UTF-8: їх замінюємо, а не падаємо."""
-    return path.read_text(encoding="utf-8", errors="replace")
+    """
+    Файл читається як байти: тип (HTML чи .docx) визначає парсер за вмістом.
+    Невалідні байти UTF-8 у HTML-сторінці парсер замінює, а не падає (як і до підтримки .docx).
+    """
+    return path.read_bytes()

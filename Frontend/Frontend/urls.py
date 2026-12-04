@@ -28,4 +28,5 @@ urlpatterns = [
     path("conflicts/", views.conflicts_view, name="conflicts"),
     path("schedule/", views.schedule_view, name="schedule"),
     path("my-disciplines/", views.my_disciplines, name="my-disciplines"),
+    path("audit-log/", views.audit_log_view, name="audit-log"),
 ]

@@ -163,3 +163,25 @@
     color: var(--text-main, #0f172a);
     font-weight: 500;
 }
+
+
+
+/* --- Журнал аудиту (audit_log.html) --- */
+.field select {
+    padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid rgba(15, 23, 42, .15);
+    font: inherit; background: #fff;
+}
+.field select:focus { outline: 2px solid var(--c-blue-300); border-color: var(--color-primary); }
+
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end; }
+.filters .field { margin-bottom: 0; }
+.filters-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+.table-scroll { overflow-x: auto; }
+.audit-table td { vertical-align: top; }
+.audit-table .cell-muted { color: var(--text-muted); }
+.audit-rooms { display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.badge-cancelled { background: var(--color-danger-light); color: #991b1b; }
+
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
+.pager-label { color: var(--text-muted); font-size: .9rem; }

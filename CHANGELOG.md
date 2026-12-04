@@ -5,6 +5,14 @@
 Формат базується на [Keep a Changelog](https://keepachangelog.com/uk/1.0.0/), 
 а цей проєкт дотримується [Семантичного версіонування](https://semver.org/lang/uk/).
 
+## [0.8.0](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.7.0...v0.8.0) (2026-12-04)
+
+
+### Features
+
+* frontend audit log page ([#401](https://github.com/ukma-fin-ssdm-2026/unispace/issues/401)) ([b04f6b8](https://github.com/ukma-fin-ssdm-2026/unispace/commit/b04f6b8491c7ecea1b6ce742c64309949160309b))
+* import faculty schedules from Word .docx files ([#402](https://github.com/ukma-fin-ssdm-2026/unispace/issues/402)) ([5d02492](https://github.com/ukma-fin-ssdm-2026/unispace/commit/5d02492194186692db3bc86f3e106dd5d9e3930c))
+
 ## [0.7.0](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.6.4...v0.7.0) (2026-11-28)
 
 

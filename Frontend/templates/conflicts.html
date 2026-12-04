@@ -1,0 +1,66 @@
+{% extends 'layout.html' %}
+{% load static %}
+<!-- Примітка щодо використання ШІ: сторінку згенеровано ШІ (Claude) у стилі наявного макета. -->
+
+{% block title %}Конфлікти - UniSpace{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+    <link rel="stylesheet" href="{% static 'css/conflicts.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="page-header">
+        <div>
+            <h1>Конфлікти аудиторій</h1>
+            <p class="page-subtitle">Накладки, знайдені під час імпорту із САЗ: два заняття в одній аудиторії в той самий час. Одному із занять потрібно призначити іншу аудиторію.</p>
+        </div>
+        <div class="conflict-toolbar" id="conflict-toolbar">
+            <label for="status-filter" class="visually-hidden">Показати</label>
+            <select id="status-filter" class="select">
+                <option value="open" selected>Відкриті</option>
+                <option value="resolved">Вирішені</option>
+                <option value="all">Усі</option>
+            </select>
+            <button id="btn-refresh" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Оновити</button>
+        </div>
+    </div>
+
+    <div id="page-notice" hidden></div>
+    <div id="conflicts">
+        <div class="state-message"><i class="fa-solid fa-spinner fa-spin"></i>Завантаження конфліктів…</div>
+    </div>
+
+    <!-- Розв'язання: GET /conflicts/{id}/alternatives/, POST /conflicts/{id}/resolve/ (FR-014) -->
+    <div id="resolve-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="resolve-title">
+        <div class="modal-box modal-wide">
+            <h3 id="resolve-title">Розв'язати конфлікт</h3>
+            <p id="resolve-summary" class="page-subtitle"></p>
+
+            <p class="step-title">1. Яке заняття перенести в іншу аудиторію?</p>
+            <div id="lesson-choice" class="lesson-choice"></div>
+
+            <p class="step-title">2. Нова аудиторія</p>
+            <div id="resolve-notice" hidden></div>
+            <div id="room-list" class="room-list"></div>
+            <button id="btn-expand" class="btn btn-outline" hidden>
+                <i class="fa-solid fa-building"></i> Шукати в інших корпусах
+            </button>
+
+            <div class="field" style="margin-top: 1rem;">
+                <label for="resolve-reason">Причина (необов'язково)</label>
+                <input id="resolve-reason" type="text" maxlength="255" placeholder="Наприклад: більша група">
+            </div>
+            <div class="modal-footer">
+                <button id="btn-resolve-cancel" class="btn btn-outline">Закрити</button>
+                <button id="btn-resolve-confirm" class="btn btn-primary" disabled>
+                    <i class="fa-solid fa-check"></i> Розв'язати
+                </button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/conflicts.js' %}"></script>
+{% endblock %}

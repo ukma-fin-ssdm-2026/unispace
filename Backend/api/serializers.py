@@ -377,6 +377,12 @@ class ConflictListResponseSerializer(serializers.Serializer):
     message = serializers.CharField(allow_null=True, help_text="«Конфліктів не виявлено», якщо список порожній")
 
 
+class ConflictAlternativesQuerySerializer(RoomAlternativesQuerySerializer):
+    """Підбір вільної аудиторії для одного із занять конфлікту (FR-014, правила підбору FR-010)."""
+
+    lesson_id = serializers.UUIDField(help_text="Заняття конфлікту, якому шукаємо іншу аудиторію")
+
+
 class ConflictResolveSerializer(serializers.Serializer):
     lesson_id = serializers.UUIDField(help_text="Заняття з конфлікту, якому призначається нова аудиторія")
     room_id = serializers.UUIDField(help_text="Нова аудиторія для цього заняття")

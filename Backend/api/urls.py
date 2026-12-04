@@ -14,6 +14,9 @@ urlpatterns = [
     path("schedule/", views.ScheduleAPIView.as_view(), name="schedule"),
     path("audit-logs/", views.AuditLogListAPIView.as_view(), name="audit-log-list"),
     path("conflicts/", views.ConflictListAPIView.as_view(), name="conflict-list"),
+    path(
+        "conflicts/<uuid:pk>/alternatives/", views.ConflictAlternativesAPIView.as_view(), name="conflict-alternatives"
+    ),
     path("conflicts/<uuid:pk>/resolve/", views.ConflictResolveAPIView.as_view(), name="conflict-resolve"),
     path("sync-logs/", views.SyncLogListAPIView.as_view(), name="sync-log-list"),
     path("sync/", views.SyncTriggerAPIView.as_view(), name="sync-trigger"),

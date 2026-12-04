@@ -12,6 +12,8 @@
 поведінку перевіряють тести test_conflicts_api.py і test_saz_import.py.
 """
 
+from datetime import datetime
+
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -55,6 +57,23 @@ def notify_teachers(conflict):
     Notification.objects.bulk_create(
         [Notification(user=teacher, type=CONFLICT_NOTIFICATION, message=message) for teacher in teachers]
     )
+
+
+def busy_room_ids(conflict, lesson):
+    """
+    FR-014: ID аудиторій, які не можна запропонувати заняттю lesson для розв'язання конфлікту: зайняті іншими
+    активними бронюваннями на час заняття (перетин [start, end), пари впритул не заважають) і сама аудиторія
+    конфлікту - її залишає або отримує друге заняття.
+    """
+    start = timezone.make_aware(datetime.combine(lesson.date, lesson.start_time))
+    end = timezone.make_aware(datetime.combine(lesson.date, lesson.end_time))
+    busy = set(
+        Booking.objects.filter(status=Booking.BookingStatus.ACTIVE, start_time__lt=end, end_time__gt=start)
+        .exclude(lesson=lesson)
+        .values_list("room_id", flat=True)
+    )
+    busy.add(conflict.room_id)
+    return busy
 
 
 def _active_booking(lesson):

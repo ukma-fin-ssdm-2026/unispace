@@ -1,0 +1,32 @@
+/* Сторінка «Конфлікти» (диспетчер). Базові панелі, кнопки, бейджі й вибір аудиторії - з pages.css.
+   Примітка щодо використання ШІ: стилі згенеровано ШІ (Claude) у стилі наявних сторінок. */
+
+.conflict-toolbar { display: flex; gap: .5rem; align-items: center; }
+.select {
+    padding: 9px 14px; border-radius: var(--radius-pill); border: 1px solid rgba(15, 23, 42, .12);
+    font: inherit; font-size: .9rem; background: #fff; color: var(--text-main); cursor: pointer;
+}
+.select:focus { outline: 2px solid var(--c-blue-300); border-color: var(--color-primary); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.conflict-card {
+    background: var(--bg-surface); border: 1px solid rgba(226, 232, 240, .9); border-left: 4px solid #f59e0b;
+    border-radius: var(--radius-md); padding: 1rem 1.25rem; margin-bottom: 1rem;
+    box-shadow: var(--shadow-sm); animation: fadeIn .3s ease;
+}
+.conflict-card.is-resolved { border-left-color: #22c55e; }
+.conflict-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
+.conflict-when { font-weight: 700; color: var(--c-blue-800); display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.conflict-lessons { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.conflict-lesson { background: var(--c-blue-50); border-radius: var(--radius-md); padding: .75rem 1rem; }
+.conflict-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: .75rem; color: var(--text-muted); font-size: .85rem; }
+
+.badge-open { background: #fef3c7; color: #92400e; }
+.badge-resolved { background: #dcfce7; color: #166534; }
+
+.step-title { font-weight: 600; margin: 1.25rem 0 .5rem; }
+.lesson-choice .room-option { margin-bottom: .5rem; }
+
+@media (max-width: 720px) {
+    .conflict-lessons { grid-template-columns: 1fr; }
+}

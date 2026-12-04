@@ -415,6 +415,213 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/conflicts/:
+    get:
+      operationId: v1_conflicts_retrieve
+      description: 'Звіт для диспетчера (US-09, FR-013): накладки, виявлені під час
+        імпорту розкладу, - аудиторія, час перетину, обидва заняття з групою й викладачем
+        і їхні поточні аудиторії. Найближчі першими. Якщо конфліктів немає, message
+        містить «Конфліктів не виявлено».'
+      summary: Конфлікти аудиторій після імпорту із САЗ
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+        description: Кількість записів
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Зсув
+      - in: query
+        name: status
+        schema:
+          enum:
+          - open
+          - resolved
+          - all
+          type: string
+          default: open
+          minLength: 1
+        description: |-
+          Невирішені (типово), вирішені або всі конфлікти
+
+          * `open` - open
+          * `resolved` - resolved
+          * `all` - all
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/conflicts/{id}/alternatives/:
+    get:
+      operationId: v1_conflicts_alternatives_retrieve
+      description: 'FR-014: вільні аудиторії для одного із занять конфлікту (lesson_id)
+        за тими самими правилами, що й FR-010: доступні, не менші за місткість аудиторії
+        конфлікту, без активних бронювань на час заняття. Саму аудиторію конфлікту
+        не пропонують - вона лишається другому заняттю. Початковий пошук - у корпусі
+        аудиторії конфлікту; expand=true розширює його на інші корпуси.'
+      summary: Підібрати аудиторію для розв'язання конфлікту
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+        description: Бажаний корпус; за замовчуванням - корпус поточної аудиторії
+      - in: query
+        name: expand
+        schema:
+          type: boolean
+          default: false
+        description: false - лише бажаний корпус (FR-010); true - розширити пошук
+          на інші корпуси
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: lesson_id
+        schema:
+          type: string
+          format: uuid
+        description: Заняття конфлікту, якому шукаємо іншу аудиторію
+        required: true
+      - in: query
+        name: min_capacity
+        schema:
+          type: integer
+          minimum: 1
+        description: Мінімальна місткість; за замовчуванням - місткість поточної аудиторії
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomAlternativesResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/conflicts/{id}/resolve/:
+    post:
+      operationId: v1_conflicts_resolve_create
+      description: 'FR-014: диспетчер призначає одному із занять конфлікту іншу аудиторію.
+        Друге заняття, яке через конфлікт лишилося без бронювання, отримує звільнену
+        аудиторію, а конфлікт стає вирішеним. Перед збереженням перевіряється, що
+        нові призначення не створюють накладок (інакше 409). Предмет, група й час
+        занять не змінюються; перенесення записується в аудит-лог.'
+      summary: Розв'язати конфлікт аудиторій
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConflictResolve'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConflictResolve'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConflictResolve'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conflict'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/disciplines/available/:
     get:
       operationId: v1_disciplines_available_list
@@ -633,6 +840,118 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/:
+    get:
+      operationId: v1_notifications_retrieve
+      description: 'Сповіщення поточного користувача (FR-015, FR-016): про зміну аудиторії
+        заняття його групи та про конфлікти розкладу його занять. Найновіші першими;
+        unread_count - кількість усіх непрочитаних.'
+      summary: Мої сповіщення
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+        description: Кількість сповіщень
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Зсув
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+          default: false
+        description: true - лише непрочитані
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/{id}/read/:
+    post:
+      operationId: v1_notifications_read_create
+      description: Повторний виклик нічого не змінює. Чуже або неіснуюче сповіщення
+        - 404.
+      summary: Позначити сповіщення прочитаним
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: v1_notifications_read_all_create
+      summary: Позначити всі мої сповіщення прочитаними
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationReadAllResponse'
+          description: ''
+        '403':
           content:
             application/json:
               schema:
@@ -1262,6 +1581,131 @@ components:
       description: |-
         * `active` - active
         * `cancelled` - cancelled
+    Conflict:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          description: open - невирішений, resolved - вирішений
+        room:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleRoom'
+          description: Аудиторія, у якій виникла накладка
+        overlap_start:
+          type: string
+          format: date-time
+          description: Початок перетину занять
+        overlap_end:
+          type: string
+          format: date-time
+          description: Кінець перетину занять
+        detected_at:
+          type: string
+          format: date-time
+          description: Коли конфлікт виявлено під час імпорту
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        first_lesson:
+          allOf:
+          - $ref: '#/components/schemas/ConflictLesson'
+          description: Заняття, що вже займало аудиторію
+        second_lesson:
+          allOf:
+          - $ref: '#/components/schemas/ConflictLesson'
+          description: Заняття, яке не вдалося забронювати
+      required:
+      - detected_at
+      - first_lesson
+      - id
+      - overlap_end
+      - overlap_start
+      - resolved_at
+      - room
+      - second_lesson
+      - status
+    ConflictLesson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID заняття
+        subject:
+          type: string
+          description: Назва дисципліни
+        group:
+          type: string
+          description: Академічна група
+        teacher:
+          type: string
+          nullable: true
+          description: ПІБ викладача
+        date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        booking_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Активне бронювання заняття; null, якщо його немає
+        room:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleRoom'
+          nullable: true
+          description: Поточна аудиторія заняття; null без бронювання
+      required:
+      - booking_id
+      - date
+      - end_time
+      - group
+      - id
+      - room
+      - start_time
+      - subject
+      - teacher
+    ConflictListResponse:
+      type: object
+      properties:
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conflict'
+        message:
+          type: string
+          nullable: true
+          description: «Конфліктів не виявлено», якщо список порожній
+      required:
+      - conflicts
+      - message
+    ConflictResolve:
+      type: object
+      properties:
+        lesson_id:
+          type: string
+          format: uuid
+          description: Заняття з конфлікту, якому призначається нова аудиторія
+        room_id:
+          type: string
+          format: uuid
+          description: Нова аудиторія для цього заняття
+        reason:
+          type: string
+          default: ''
+          description: Причина (для аудит-логу)
+      required:
+      - lesson_id
+      - room_id
     CurrentUser:
       type: object
       properties:
@@ -1335,6 +1779,60 @@ components:
           type: string
       required:
       - status
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        type:
+          type: string
+          readOnly: true
+          description: room_changed - зміна аудиторії, conflict_detected - конфлікт
+            розкладу
+        message:
+          type: string
+          title: Текст сповіщення
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Дата створення
+        is_read:
+          type: boolean
+          title: Прочитано
+      required:
+      - created_at
+      - id
+      - message
+      - type
+    NotificationListResponse:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+          description: Сповіщення користувача, найновіші першими
+        unread_count:
+          type: integer
+          description: Скільки всього непрочитаних сповіщень
+      required:
+      - notifications
+      - unread_count
+    NotificationReadAllResponse:
+      type: object
+      properties:
+        updated:
+          type: integer
+          description: Скільки сповіщень позначено прочитаними
+        unread_count:
+          type: integer
+          description: Скільки непрочитаних лишилося (0)
+      required:
+      - unread_count
+      - updated
     PatchedRoomWrite:
       type: object
       description: Вхідні дані для створення й редагування аудиторії диспетчером (FR-008).

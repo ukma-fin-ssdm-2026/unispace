@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="{% static 'css/datepicker.css' %}">
     <link rel="stylesheet" href="{% static 'css/variables.css' %}">
     <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+    <link rel="stylesheet" href="{% static 'css/notification_bell.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
 <body data-api-base="{{ backend_api_url }}" data-backend-origin="{{ backend_origin }}">
@@ -56,13 +57,13 @@
                 <!-- Адмін-блок для диспетчера -->
                 <div class="sidebar-heading js-admin-heading" style="display: none;">Адміністрування</div>
 
-                <a href="#" class="nav-item js-dispatcher-only" data-tooltip="Конфлікти" data-roles="dispatcher" style="display: none;">
+                <a href="{% url 'conflicts' %}" class="nav-item js-dispatcher-only {% if request.resolver_match.url_name == 'conflicts' %}active{% endif %}" data-tooltip="Конфлікти" data-roles="dispatcher" style="display: none;">
                     <i class="fa-solid fa-triangle-exclamation"></i> <span>Конфлікти</span>
                 </a>
                 <a href="{% url 'saz-import' %}" class="nav-item js-dispatcher-only {% if request.resolver_match.url_name == 'saz-import' %}active{% endif %}" data-tooltip="Імпорт із САЗ" data-roles="dispatcher" style="display: none;">
                     <i class="fa-solid fa-cloud-arrow-down"></i> <span>Імпорт із САЗ</span>
                 </a>
-                <a href="#" class="nav-item js-dispatcher-only" data-tooltip="Журнал аудиту" data-roles="dispatcher" style="display: none;">
+                <a href="{% url 'audit-log' %}" class="nav-item js-dispatcher-only {% if request.resolver_match.url_name == 'audit-log' %}active{% endif %}" data-tooltip="Журнал аудиту" data-roles="dispatcher" style="display: none;">
                     <i class="fa-solid fa-clipboard-list"></i> <span>Журнал аудиту</span>
                 </a>
                 <a href="#" class="nav-item js-dispatcher-only" data-tooltip="Користувачі" data-roles="dispatcher" style="display: none;">
@@ -80,6 +81,10 @@
                 </button>
 
                 <div class="user-info">
+                    <a href="{% url 'notifications' %}" class="notification-bell" aria-label="Сповіщення" title="Сповіщення">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="notification-bell__count js-unread-count" hidden></span>
+                    </a>
                     <div class="user-profile">
                         <i class="fa-solid fa-circle-user" style="font-size: 1.5rem; color: var(--color-primary);"></i>
                         <span class="js-user-name">…</span>
@@ -130,6 +135,7 @@
     <script src="{% static 'js/api.js' %}"></script>
     <script src="{% static 'js/datepicker.js' %}"></script>
     <script src="{% static 'js/layout.js' %}"></script>
+    <script src="{% static 'js/notification_bell.js' %}"></script>
     {% block extra_js %}{% endblock %}
 
 </body>

@@ -24,6 +24,7 @@ from django.utils import timezone
 
 from api.models import AcademicGroup, Booking, Conflict, Lesson, Room, User
 
+from . import conflicts
 from .saz_parser import LECTURE
 
 logger = logging.getLogger(__name__)
@@ -119,7 +120,7 @@ def _book_or_record_conflict(lesson, room, result):
     )
     if other is None:
         return
-    _, created = Conflict.objects.get_or_create(
+    conflict, created = Conflict.objects.get_or_create(
         first_lesson=other.lesson,
         second_lesson=lesson,
         room=room,
@@ -127,6 +128,7 @@ def _book_or_record_conflict(lesson, room, result):
     )
     if created:
         result.conflicts_created += 1
+        conflicts.notify_teachers(conflict)  # FR-016: лише для нового конфлікту, повторний імпорт не дублює
 
 
 def _calculate_lesson_date(week_one_monday, week, weekday):

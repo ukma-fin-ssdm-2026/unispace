@@ -56,3 +56,9 @@ def my_disciplines(request):
 def audit_log_view(request):
     """Журнал аудиту бронювань (диспетчер). Дані завантажує audit_log.js із GET /api/v1/audit-logs/."""
     return render(request, "audit_log.html")
+
+
+@require_GET
+def notifications_view(request):
+    """Мої сповіщення (усі ролі, FR-015, FR-016). Дані завантажує notifications.js."""
+    return render(request, "notifications.html")

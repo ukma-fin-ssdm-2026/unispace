@@ -44,3 +44,9 @@ def schedule_view(request):
 def my_disciplines(request):
     """Сторінка налаштування дисциплін та практичних груп студента."""
     return render(request, "my_disciplines.html")
+
+
+@require_GET
+def audit_log_view(request):
+    """Журнал аудиту бронювань (диспетчер). Дані завантажує audit_log.js із GET /api/v1/audit-logs/."""
+    return render(request, "audit_log.html")

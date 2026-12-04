@@ -22,15 +22,16 @@
         <h2><i class="fa-solid fa-cloud-arrow-up" style="color: var(--color-primary);"></i> Новий імпорт</h2>
         <div class="notice notice-info">
             Відкрийте розклад на <strong>my.ukma.edu.ua</strong> (сторінка «Перегляд розкладу»), збережіть її
-            (Cmd/Ctrl + S, «Вебсторінка, лише HTML») і завантажте файл сюди. Повторний імпорт того самого розкладу
-            не створює дублікатів.
+            (Cmd/Ctrl + S, «Вебсторінка, лише HTML») і завантажте файл сюди. Можна завантажити й файл розкладу
+            факультету у форматі Word <strong>.docx</strong>; старий формат .doc спершу збережіть як .docx
+            (Файл → Зберегти як). Повторний імпорт того самого розкладу не створює дублікатів.
         </div>
         <form id="import-form" novalidate>
             <div class="form-row">
                <div class="field">
-                    <label for="schedule-file">Сторінка розкладу (.html)</label>
+                    <label for="schedule-file">Файл розкладу (.html або .docx)</label>
                     <div class="file-picker" id="schedule-file-picker">
-                        <input id="schedule-file" name="file" type="file" accept=".html,.htm,text/html" class="file-picker__input" required>
+                        <input id="schedule-file" name="file" type="file" accept=".html,.htm,.docx,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="file-picker__input" required>
                         <label for="schedule-file" class="btn btn-outline file-picker__btn">
                             <i class="fa-solid fa-folder-open"></i>
                             <span>Обрати файл</span>

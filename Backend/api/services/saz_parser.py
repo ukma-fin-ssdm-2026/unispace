@@ -241,7 +241,11 @@ def split_subject_and_teacher(text):
     lines = [line for line in lines if line]
     if not lines:
         return "", ""
-    joined = re.sub(r"\.{2,}$", ".", " ".join(lines))
+    joined = " ".join(lines)
+    if joined.endswith(".."):
+        # «Куцак Г.М..» → «Куцак Г.М.»; без регулярного виразу, бо r"\.{2,}$" на довгому ланцюжку крапок
+        # перебирає кожну крапку заново (квадратичний час, правило SonarCloud про backtracking)
+        joined = joined.rstrip(".") + "."
 
     for pattern, initials_group, surname_group in (
         (_TEACHER_INITIALS_FIRST, 1, 2),

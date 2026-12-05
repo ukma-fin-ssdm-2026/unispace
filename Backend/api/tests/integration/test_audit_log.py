@@ -1,7 +1,8 @@
 """
 Тести бізнес-правила SEC-003: аудит-лог бронювань є append-only.
 
-Модуль: api.models.AuditLog і AppendOnlyQuerySet. Кожен тест має структуру AAA
+Модуль: api.models.AuditLog і AppendOnlyQuerySet, а також тригер PostgreSQL api_auditlog_append_only
+(міграція 0005), який захищає журнал в обхід ORM. Кожен тест має структуру AAA
 (Arrange / Act / Assert), а назва тесту - речення про очікувану поведінку.
 
 Примітка щодо використання ШІ: тести написано з допомогою ШІ (Claude) за кодом
@@ -12,7 +13,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import DatabaseError, connection, models, transaction
 
 from api.models import AuditLog
 from api.tests.conftest import at
@@ -117,6 +118,57 @@ def test_bulk_operation_on_audit_log_is_forbidden(audit_log, operation, kwargs, 
     audit_log.refresh_from_db()
     assert AuditLog.objects.count() == 1
     assert audit_log.reason == "Зламався проєктор"
+
+    # ==========================================
+    # Захист на рівні PostgreSQL (обхід ORM)
+    # ==========================================
+
+
+def run_raw_sql(sql, params):
+    """Виконує SQL напряму, оминаючи ORM; savepoint дає змогу працювати з базою після відхиленого запиту."""
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute(sql, params)
+
+
+@pytest.mark.django_db
+def test_raw_sql_update_of_audit_record_is_rejected_by_postgresql(audit_log):
+    # Arrange: SQL у літералі (без форматування), таблиця - api_auditlog
+    sql = "UPDATE api_auditlog SET reason = %s WHERE id = %s"
+
+    # Act
+    with pytest.raises(DatabaseError, match="SEC-003"):
+        run_raw_sql(sql, ["Підроблена причина", audit_log.pk])
+
+    # Assert
+    audit_log.refresh_from_db()
+    assert audit_log.reason == "Зламався проєктор"
+
+
+@pytest.mark.django_db
+def test_raw_sql_delete_of_audit_record_is_rejected_by_postgresql(audit_log):
+    # Arrange
+    sql = "DELETE FROM api_auditlog WHERE id = %s"
+
+    # Act
+    with pytest.raises(DatabaseError, match="SEC-003"):
+        run_raw_sql(sql, [audit_log.pk])
+
+    # Assert
+    assert AuditLog.objects.filter(pk=audit_log.pk).exists()
+
+
+@pytest.mark.django_db
+def test_raw_delete_bypassing_orm_checks_is_rejected_by_postgresql(audit_log):
+    # Arrange: _raw_delete оминає AppendOnlyQuerySet.delete() і сигнали Django
+    queryset = AuditLog.objects.filter(pk=audit_log.pk)
+
+    # Act
+    with pytest.raises(DatabaseError, match="SEC-003"):
+        with transaction.atomic():
+            queryset._raw_delete(using=queryset.db)
+
+    # Assert
+    assert AuditLog.objects.count() == 1
 
     # ==========================================
     # Ізольовані перевірки (Mocks)

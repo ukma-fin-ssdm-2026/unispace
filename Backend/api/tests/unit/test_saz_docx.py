@@ -14,6 +14,7 @@ import io
 import zipfile
 from datetime import time
 from pathlib import Path
+from time import perf_counter
 
 import pytest
 
@@ -133,6 +134,22 @@ def test_html_page_is_still_recognized_from_bytes():
 )
 def test_subject_and_teacher_formats_from_faculty_files(cell_text, expected):
     assert split_subject_and_teacher(cell_text) == expected
+
+
+@pytest.mark.req("REL-002")
+def test_long_run_of_dots_in_cell_is_handled_in_linear_time():
+    # Arrange: клітинка з 50 000 крапок усередині тексту (шкідливий або зіпсований файл)
+    text = "Дисципліна" + "." * 50_000 + " доц. Г.М. Куцак.."
+
+    # Act
+    started = perf_counter()
+    subject, teacher = split_subject_and_teacher(text)
+    elapsed = perf_counter() - started
+
+    # Assert: подвійна крапка в кінці зводиться до однієї, а розбір не застрягає на крапках
+    assert teacher == "Г.М. Куцак"
+    assert subject.startswith("Дисципліна")
+    assert elapsed < 1
 
 
 @pytest.mark.parametrize(

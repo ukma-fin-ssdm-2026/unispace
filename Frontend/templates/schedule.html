@@ -1,0 +1,76 @@
+<!--
+  Примітка щодо використання ШІ:
+  Шаблон сторінки розкладу створено за допомогою ШІ на основі layout.html та стилів pages.css.
+-->
+{% extends "layout.html" %}
+{% load static %}
+
+{% block title %}Розклад — UniSpace{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pages.css' %}">
+<link rel="stylesheet" href="{% static 'css/schedule.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Розклад занять</h1>
+    </div>
+    <div class="week-nav">
+        <button type="button" class="btn btn-outline" id="btn-prev-week" title="Попередній тиждень">
+            <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button type="button" class="btn btn-outline" id="btn-current-week">
+            Поточний тиждень
+        </button>
+        <button type="button" class="btn btn-outline" id="btn-next-week" title="Наступний тиждень">
+            <i class="fa-solid fa-chevron-right"></i>
+        </button>
+    </div>
+</div>
+
+<section class="panel">
+    <form id="schedule-filters" class="schedule-filters">
+        <div class="field">
+            <label for="filter-date-from">Дата з</label>
+            <input type="date" id="filter-date-from" name="date_from">
+        </div>
+        <div class="field">
+            <label for="filter-date-to">Дата по</label>
+            <input type="date" id="filter-date-to" name="date_to">
+        </div>
+        <div class="field group-dropdown-field" id="filter-group-wrapper" data-roles="dispatcher" hidden>
+            <label for="filter-group-trigger">Академічна група</label>
+            <input type="hidden" id="filter-group-id" name="group_id" value="">
+            <div class="group-dropdown" id="group-dropdown">
+                <button type="button" class="group-dropdown-trigger" id="filter-group-trigger" aria-expanded="false" aria-haspopup="listbox">
+                    <span class="group-dropdown-value" id="filter-group-label">Усі групи</span>
+                    <i class="fa-solid fa-chevron-down group-dropdown-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="group-dropdown-menu" id="filter-group-menu" role="listbox" hidden>
+                    <div class="group-dropdown-list" id="filter-group-options"></div>
+                </div>
+            </div>
+        </div>
+        <div class="filter-actions">
+            <button type="button" class="btn btn-outline" id="btn-reset-filters">
+                Скинути
+            </button>
+        </div>
+    </form>
+</section>
+
+<div id="schedule-notice" hidden></div>
+
+<section id="schedule-list">
+    <div class="state-message">
+        <i class="fa-solid fa-spinner fa-spin"></i>
+        <span>Завантаження занять…</span>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/schedule.js' %}"></script>
+{% endblock %}

@@ -11,7 +11,7 @@ document.addEventListener('unispace:user', (event) => {
     const filtersPanel = document.getElementById('audit-panel');
     const resultsPanel = document.getElementById('audit-results-panel');
 
-    if (event.detail.role !== 'dispatcher') {
+    if (event.detail?.role !== 'dispatcher') {
         accessNotice.hidden = false;
         accessNotice.className = 'notice notice-error';
         accessNotice.textContent = 'Журнал аудиту доступний лише диспетчеру.';
@@ -25,9 +25,17 @@ document.addEventListener('unispace:user', (event) => {
         room_changed: { label: 'Перенесення', badge: 'badge-changed', icon: 'fa-right-left' },
         cancelled: { label: 'Скасування', badge: 'badge-cancelled', icon: 'fa-calendar-xmark' },
     };
+    const ACTION_OPTIONS = [
+        { value: '', label: 'Усі дії' },
+        { value: 'room_changed', label: 'Перенесення' },
+        { value: 'cancelled', label: 'Скасування' },
+    ];
 
-    const form = document.getElementById('audit-filters');
     const actionSelect = document.getElementById('filter-action');
+    const actionDropdown = document.getElementById('filter-action-dropdown');
+    const actionTrigger = document.getElementById('filter-action-trigger');
+    const actionValueLabel = actionTrigger?.querySelector('.action-dropdown-value');
+    const actionMenu = document.getElementById('filter-action-menu');
     const dateFromInput = document.getElementById('filter-date-from');
     const dateToInput = document.getElementById('filter-date-to');
     const resetButton = document.getElementById('btn-reset');
@@ -46,6 +54,8 @@ document.addEventListener('unispace:user', (event) => {
 
     initDatePicker(dateFromInput);
     initDatePicker(dateToInput);
+
+    // --- Сповіщення та допоміжні форматери ---
 
     function showNotice(kind, text) {
         filterNotice.hidden = false;
@@ -136,7 +146,7 @@ document.addEventListener('unispace:user', (event) => {
 
     function buildQuery() {
         const params = new URLSearchParams({ limit: String(PAGE_SIZE + 1), offset: String(offset) });
-        if (actionSelect.value) params.set('action', actionSelect.value);
+        if (actionSelect?.value) params.set('action', actionSelect.value);
         if (dateFromInput.value) params.set('date_from', dateFromInput.value);
         if (dateToInput.value) params.set('date_to', dateToInput.value);
         return params;
@@ -184,30 +194,119 @@ document.addEventListener('unispace:user', (event) => {
         }
     }
 
+    function applyFiltersImmediately() {
+        offset = 0;
+        void loadEntries();
+    }
+
+    // --- Кастомний дропдаун «Дія» ---
+
+    function openActionMenu() {
+        if (!actionDropdown || !actionTrigger || !actionMenu) return;
+        actionDropdown.classList.add('is-open');
+        actionTrigger.setAttribute('aria-expanded', 'true');
+        actionMenu.hidden = false;
+    }
+
+    function closeActionMenu({ focusTrigger = false } = {}) {
+        if (!actionDropdown || !actionTrigger || !actionMenu) return;
+        actionDropdown.classList.remove('is-open');
+        actionTrigger.setAttribute('aria-expanded', 'false');
+        actionMenu.hidden = true;
+        if (focusTrigger) {
+            actionTrigger.focus();
+        }
+    }
+
+    function setActionFilter(value, { focusTrigger = false } = {}) {
+        const matched = ACTION_OPTIONS.find((opt) => opt.value === value) || ACTION_OPTIONS[0];
+        const previousValue = actionSelect?.value ?? '';
+        if (actionSelect) {
+            actionSelect.value = matched.value;
+        }
+        if (actionValueLabel) {
+            actionValueLabel.textContent = matched.label;
+        }
+        if (actionMenu) {
+            actionMenu.querySelectorAll('.action-dropdown-option').forEach((btn) => {
+                const isSelected = btn.dataset.value === matched.value;
+                btn.classList.toggle('is-selected', isSelected);
+                btn.setAttribute('aria-selected', String(isSelected));
+            });
+        }
+        closeActionMenu({ focusTrigger });
+        return previousValue !== matched.value;
+    }
+
+    if (actionTrigger && actionMenu) {
+        actionMenu.replaceChildren(
+            ...ACTION_OPTIONS.map((opt) => {
+                const btn = el('button', {
+                    type: 'button',
+                    className: 'action-dropdown-option',
+                    attrs: {
+                        role: 'option',
+                        'data-value': opt.value,
+                        'aria-selected': 'false',
+                    },
+                }, [
+                    el('span', { text: opt.label }),
+                    el('i', { className: 'fa-solid fa-check check-icon', attrs: { 'aria-hidden': 'true' } }),
+                ]);
+                btn.addEventListener('click', () => {
+                    const changed = setActionFilter(opt.value);
+                    if (changed) {
+                        applyFiltersImmediately();
+                    }
+                });
+                return btn;
+            })
+        );
+
+        setActionFilter(actionSelect?.value || '');
+
+        actionTrigger.addEventListener('click', (clickEvent) => {
+            clickEvent.stopPropagation();
+            if (actionMenu.hidden) {
+                openActionMenu();
+            } else {
+                closeActionMenu();
+            }
+        });
+
+        document.addEventListener('click', (clickEvent) => {
+            if (actionDropdown && !actionDropdown.contains(clickEvent.target)) {
+                closeActionMenu();
+            }
+        });
+
+        document.addEventListener('keydown', (keyEvent) => {
+            if (keyEvent.key === 'Escape' && actionMenu && !actionMenu.hidden) {
+                closeActionMenu({ focusTrigger: true });
+            }
+        });
+    }
+
     // --- Події ---
 
-    form.addEventListener('submit', (submitEvent) => {
-        submitEvent.preventDefault();
-        offset = 0;
-        void loadEntries();
-    });
+    dateFromInput?.addEventListener('change', applyFiltersImmediately);
+    dateToInput?.addEventListener('change', applyFiltersImmediately);
 
-    resetButton.addEventListener('click', () => {
-        actionSelect.value = '';
+    resetButton?.addEventListener('click', () => {
+        setActionFilter('');
         setPickerDate(dateFromInput, '');
         setPickerDate(dateToInput, '');
-        offset = 0;
-        void loadEntries();
+        applyFiltersImmediately();
     });
 
-    refreshButton.addEventListener('click', () => void loadEntries());
+    refreshButton?.addEventListener('click', () => void loadEntries());
 
-    prevButton.addEventListener('click', () => {
+    prevButton?.addEventListener('click', () => {
         offset = Math.max(0, offset - PAGE_SIZE);
         void loadEntries();
     });
 
-    nextButton.addEventListener('click', () => {
+    nextButton?.addEventListener('click', () => {
         offset += PAGE_SIZE;
         void loadEntries();
     });

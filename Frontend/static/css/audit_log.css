@@ -1,0 +1,169 @@
+/* Стилі сторінки «Журнал аудиту» */
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    align-items: end;
+}
+
+.filters .field {
+    margin-bottom: 0;
+}
+
+.filters-actions {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
+
+/* Кастомний випадаючий список «Дія» */
+.action-dropdown .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.action-dropdown {
+    position: relative;
+    width: 100%;
+}
+
+.action-dropdown-trigger {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(15, 23, 42, 0.15);
+    font: inherit;
+    color: var(--text-main);
+    background-color: var(--bg-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.action-dropdown-trigger:hover {
+    border-color: var(--c-blue-300);
+}
+
+.action-dropdown-trigger:focus,
+.action-dropdown.is-open .action-dropdown-trigger {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(74, 119, 168, 0.18);
+}
+
+.action-dropdown-trigger i {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.action-dropdown.is-open .action-dropdown-trigger i {
+    transform: rotate(180deg);
+    color: var(--color-primary);
+}
+
+.action-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    padding: 6px;
+    background: var(--bg-surface);
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg), 0 12px 24px -6px rgba(15, 23, 42, 0.14);
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: fadeIn 0.15s ease;
+}
+
+.action-dropdown-option {
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.action-dropdown-option:hover {
+    background: var(--c-blue-50);
+    color: var(--c-blue-800);
+}
+
+.action-dropdown-option.is-selected {
+    background: var(--c-blue-100);
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+.action-dropdown-option .check-icon {
+    font-size: 0.85rem;
+    opacity: 0;
+}
+
+.action-dropdown-option.is-selected .check-icon {
+    opacity: 1;
+}
+
+/* Таблиця та пагінація */
+.table-scroll {
+    overflow-x: auto;
+}
+
+.audit-table td {
+    vertical-align: top;
+}
+
+.audit-table .cell-muted {
+    color: var(--text-muted);
+}
+
+.audit-rooms {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    flex-wrap: wrap;
+}
+
+.badge-cancelled {
+    background: var(--color-danger-light);
+    color: #991b1b;
+}
+
+.pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.pager-label {
+    color: var(--text-muted);
+    font-size: .9rem;
+}

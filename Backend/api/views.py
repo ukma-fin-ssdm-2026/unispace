@@ -401,8 +401,11 @@ class BookingDetailAPIView(APIView):
 
     @extend_schema(
         summary="Скасувати бронювання",
-        description="Бронювання не видаляється: отримує статус cancelled, у журнал аудиту додається запис.",
-        responses={204: None, 403: ErrorResponseSerializer, 404: ErrorResponseSerializer},
+        description=(
+            "Бронювання не видаляється: отримує статус cancelled, у журнал аудиту додається запис. "
+            "Для заняття, що вже закінчилося, скасування недоступне (409)."
+        ),
+        responses={204: None, 403: ErrorResponseSerializer, 404: ErrorResponseSerializer, 409: ErrorResponseSerializer},
     )
     def delete(self, request, pk, format=None):
         booking = Booking.objects.select_related("lesson", "room").filter(pk=pk).first()
@@ -412,7 +415,10 @@ class BookingDetailAPIView(APIView):
         if not can_manage_lesson(request.user, booking.lesson):
             return forbidden_response("Викладач може скасовувати лише бронювання власних занять")
 
-        bookings.cancel_booking(booking, request.user)
+        try:
+            bookings.cancel_booking(booking, request.user)
+        except bookings.LessonAlreadyPassedError as error:
+            return conflict_response(str(error))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

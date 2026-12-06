@@ -9,18 +9,27 @@
 """
 
 import uuid
+from datetime import timedelta
 
 import pytest
 from django.urls import reverse
 from rest_framework import status
 
 from api.models import AuditLog, Booking, Notification
+from api.services import bookings as booking_service
 
 from api.tests.conftest import at
 
 pytestmark = pytest.mark.django_db
 
 UNKNOWN_ID = uuid.UUID("00000000-0000-0000-0000-000000000000")
+
+
+@pytest.fixture(autouse=True)
+def morning_of_lesson_day(monkeypatch):
+    """«Зараз» - 20.10.2026 08:00 UTC: заняття з at(10) ще не почалося, тож його можна скасувати (FR-020)."""
+    monkeypatch.setattr(booking_service, "_now", lambda: at(8))
+
 
 # ==========================================
 # Хелпери (Допоміжні функції)
@@ -272,6 +281,72 @@ def test_cancel_unknown_booking_returns_404(api_client, dispatcher):
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
     assert response.json()["error"]["code"] == "NOT_FOUND"
+
+
+@pytest.mark.req("US-08")
+@pytest.mark.parametrize(
+    "now, expected_status",
+    [
+        (at(10, 30), status.HTTP_204_NO_CONTENT),  # заняття триває - ще не минуло
+        (at(11, 30) - timedelta(seconds=1), status.HTTP_204_NO_CONTENT),  # за секунду до кінця
+        (at(11, 30), status.HTTP_409_CONFLICT),  # рівно в момент завершення
+        (at(11, 30) + timedelta(seconds=1), status.HTTP_409_CONFLICT),
+        (at(12), status.HTTP_409_CONFLICT),
+    ],
+)
+def test_cancel_depends_on_whether_lesson_has_ended(
+    api_client, teacher, make_booking, monkeypatch, now, expected_status
+):
+    booking = make_booking(at(10), at(11, 30))
+    monkeypatch.setattr(booking_service, "_now", lambda: now)
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]))
+
+    assert response.status_code == expected_status
+
+
+@pytest.mark.req("US-08", "US-04")
+def test_cancelling_finished_lesson_keeps_booking_active_and_writes_no_audit(
+    api_client, teacher, make_booking, monkeypatch
+):
+    booking = make_booking(at(10), at(11, 30))
+    monkeypatch.setattr(booking_service, "_now", lambda: at(12))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]))
+
+    booking.refresh_from_db()
+    assert response.status_code == status.HTTP_409_CONFLICT
+    assert response.json()["error"]["code"] == "CONFLICT"
+    assert booking.status == Booking.BookingStatus.ACTIVE
+    assert not AuditLog.objects.filter(booking=booking).exists()
+
+
+@pytest.mark.req("US-08")
+def test_dispatcher_cannot_cancel_finished_lesson_either(api_client, dispatcher, make_booking, monkeypatch):
+    booking = make_booking(at(10), at(11, 30))
+    monkeypatch.setattr(booking_service, "_now", lambda: at(12))
+    api_client.force_authenticate(user=dispatcher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]))
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+
+
+@pytest.mark.req("US-08")
+def test_repeated_cancel_of_already_cancelled_booking_stays_noop_after_lesson_ended(
+    api_client, teacher, make_booking, monkeypatch
+):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+    api_client.delete(reverse("booking-detail", args=[booking.id]))
+    monkeypatch.setattr(booking_service, "_now", lambda: at(12))
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]))
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert AuditLog.objects.filter(booking=booking).count() == 1
 
     # ==========================================
     # Зміна аудиторії (POST .../change-room)

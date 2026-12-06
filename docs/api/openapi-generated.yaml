@@ -202,7 +202,8 @@ paths:
     delete:
       operationId: api_v1_bookings_destroy
       description: 'Бронювання не видаляється: отримує статус cancelled, у журнал
-        аудиту додається запис.'
+        аудиту додається запис. Для заняття, що вже закінчилося, скасування недоступне
+        (409).'
       summary: Скасувати бронювання
       parameters:
       - in: path
@@ -226,6 +227,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
           content:
             application/json:
               schema:

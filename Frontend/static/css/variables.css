@@ -22,6 +22,11 @@
     --color-danger: #ef4444;
     --color-danger-light: #fee2e2;
 
+    --color-warning: #d97706;
+    --color-warning-light: #fef3c7;
+    --color-warning-dark: #92400e;
+    --color-warning-surface: #fffdf7;
+
     /* М'які тіні */
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
     --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03);

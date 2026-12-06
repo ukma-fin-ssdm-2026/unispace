@@ -4,7 +4,7 @@
 @keyframes fadeInUp {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(16px);
     }
     to {
         opacity: 1;
@@ -42,7 +42,6 @@
     pointer-events: none;
 }
 
-/* Іконка-логотип */
 .hero-icon-wrapper {
     width: 88px;
     height: 88px;
@@ -63,7 +62,6 @@
     transform: rotate(5deg);
 }
 
-/* Типографіка */
 .hero-title {
     margin-bottom: 1rem;
     letter-spacing: -1px;
@@ -76,20 +74,19 @@
     font-size: 1.15rem;
     color: var(--text-muted);
     line-height: 1.6;
-    margin-bottom: 2.5rem;
+    margin: 0 auto 2.5rem;
     max-width: 500px;
-    margin-left: auto;
-    margin-right: auto;
 }
 
-/* Кнопки дій */
 .hero-actions {
     display: flex;
     gap: 1rem;
     justify-content: center;
+    flex-wrap: wrap;
 }
 
-.btn-primary-pill, .btn-secondary-pill {
+.btn-primary-pill,
+.btn-secondary-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -113,7 +110,7 @@
 }
 
 .btn-secondary-pill {
-    background-color: #ffffff;
+    background-color: var(--bg-surface);
     color: var(--text-main);
     border: 1px solid rgba(15, 23, 42, 0.1);
     box-shadow: var(--shadow-sm);
@@ -125,25 +122,111 @@
     transform: translateY(-2px);
 }
 
+.hero-actions a:active {
+    transform: scale(0.95);
+}
+
 /* =========================================
    ДАШБОРД (АВТОРИЗОВАНИЙ КОРИСТУВАЧ)
    ========================================= */
 .dashboard-container {
+    max-width: 1480px;
+    width: 100%;
+    margin: 0 auto;
     animation: fadeInUp 0.4s ease forwards;
 }
 
-.dashboard-grid {
+/* =========================================
+   ЗВЕДЕННЯ (SUMMARY STRIP)
+   ========================================= */
+.summary-strip {
     display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 2rem;
-    margin-top: 2rem;
-    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
 }
 
-/* Заголовки панелей */
+.summary-card {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.5rem 1.75rem;
+    background: var(--bg-surface);
+    border: 1px solid rgba(226, 232, 240, 0.85);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.summary-card-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: var(--c-blue-100);
+    color: var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+}
+
+.summary-card-icon--soft {
+    background: var(--c-blue-50);
+    color: var(--c-blue-800);
+}
+
+.summary-card-label {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.summary-card-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--c-blue-900);
+}
+
+.summary-card-content {
+    flex: 1;
+    min-width: 0;
+}
+
+/* =========================================
+   СІТКА ДАШБОРДУ ТА ПАНЕЛІ
+   ========================================= */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 2.1fr 1fr;
+    gap: 1.75rem;
+    align-items: stretch;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.panel-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
 .panel-title {
-    margin-bottom: 1.5rem;
-    font-size: 1.15rem;
+    margin: 0 !important;
+    font-size: 1.12rem;
     color: var(--c-blue-900);
     display: flex;
     align-items: center;
@@ -153,70 +236,381 @@
 
 .panel-title i {
     color: var(--color-primary);
-    font-size: 1.1rem;
+    font-size: 1.05rem;
 }
 
-/* Панель швидких дій */
+.period-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: var(--c-blue-100);
+    color: var(--color-primary);
+}
+
+.period-badge--next {
+    background: var(--color-warning-light);
+    color: var(--color-warning-dark);
+}
+
+.panel-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: gap 0.2s ease, color 0.2s ease;
+}
+
+.panel-link:hover {
+    color: var(--color-primary-hover);
+    gap: 9px;
+}
+
+/* =========================================
+   СПИСОК НАЙБЛИЖЧИХ ЗАНЯТЬ
+   ========================================= */
+.dashboard-week-hint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 1.15rem;
+    border-radius: var(--radius-md);
+    background: var(--c-blue-50);
+    color: var(--c-blue-800);
+    font-size: 0.88rem;
+}
+
+.dashboard-week-hint i {
+    color: var(--color-primary);
+}
+
+.dashboard-day-group {
+    margin-bottom: 1.35rem;
+}
+
+.dashboard-day-group:last-child {
+    margin-bottom: 0;
+}
+
+.dashboard-day-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin: 0 0 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dashboard-day-title.is-today {
+    color: var(--color-primary);
+}
+
+.dashboard-lessons-panel,
+.dashboard-actions-panel {
+    padding: 2rem;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+}
+
+#dashboard-lessons {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-lessons-panel .state-message {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 3rem 1.5rem;
+    font-size: 1rem;
+}
+
+.dashboard-lessons-panel .state-message i {
+    font-size: 2.6rem;
+    margin-bottom: 0;
+    color: var(--c-blue-300);
+}
+
+.dashboard-lesson-card {
+    display: grid;
+    grid-template-columns: 104px 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.95rem 1.15rem;
+    margin-bottom: 0.65rem;
+    background: var(--bg-surface);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-left: 3px solid var(--color-primary);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    color: inherit;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.dashboard-lesson-card:last-child {
+    margin-bottom: 0;
+}
+
+.dashboard-lesson-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--c-blue-300);
+    border-left-color: var(--color-primary);
+}
+
+.dashboard-lesson-card.is-changed {
+    border-left-color: var(--color-warning);
+    background: var(--color-warning-surface);
+}
+
+.dashboard-lesson-time {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dashboard-lesson-hours {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--c-blue-900);
+}
+
+.dashboard-lesson-body {
+    min-width: 0;
+}
+
+.dashboard-lesson-subject {
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dashboard-lesson-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem 1rem;
+    flex-wrap: wrap;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+}
+
+.dashboard-lesson-arrow {
+    color: var(--c-blue-300);
+    font-size: 0.85rem;
+    transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.dashboard-lesson-card:hover .dashboard-lesson-arrow {
+    color: var(--color-primary);
+    transform: translateX(3px);
+}
+
+/* =========================================
+   ШВИДКІ ДІЇ (ПЛИТКИ)
+   ========================================= */
 .quick-actions-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
 }
 
-.quick-actions-list .btn-primary-pill,
-.quick-actions-list .btn-secondary-pill {
-    width: 100%;
-    justify-content: flex-start;
-    padding: 12px 20px;
-    font-size: 0.95rem;
+.quick-action-tile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 18px;
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    color: var(--text-main);
+    background: var(--c-blue-50);
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
 }
 
-/* Адаптивність для менших екранів */
+.quick-action-tile:hover {
+    background: var(--bg-surface);
+    border-color: var(--c-blue-300);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+}
+
+.quick-action-tile--primary {
+    background: var(--color-primary);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(74, 119, 168, 0.24);
+}
+
+.quick-action-tile--primary:hover {
+    background: var(--color-primary-hover);
+    border-color: transparent;
+    color: #ffffff;
+}
+
+.quick-action-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-surface);
+    color: var(--color-primary);
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.quick-action-tile--primary .quick-action-icon {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.quick-action-label {
+    font-size: 0.98rem;
+    font-weight: 600;
+    flex: 1;
+}
+
+.quick-action-chevron {
+    font-size: 0.78rem;
+    opacity: 0.55;
+    transition: transform 0.2s ease;
+}
+
+.quick-action-tile:hover .quick-action-chevron {
+    transform: translateX(3px);
+    opacity: 1;
+}
+
+/* =========================================
+   АДАПТИВНІСТЬ
+   ========================================= */
 @media (max-width: 1024px) {
     .dashboard-grid {
         grid-template-columns: 1fr;
     }
 }
 
+@media (max-width: 640px) {
+    .summary-strip {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-lesson-card {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+
+    .dashboard-lesson-arrow {
+        display: none;
+    }
+}
+
 /* =========================================
-   ЗАГОЛОВОК ДАШБОРДУ
+   РОЗКЛАД ДЗВІНКІВ
    ========================================= */
-.dashboard-header {
-    margin-bottom: 2.5rem;
+.dashboard-bells-panel {
+    margin-top: 1.75rem;
+    padding: 1.75rem 2rem;
+    margin-bottom: 0;
 }
 
-.dashboard-greeting {
-    font-size: 1.15rem;
-    color: var(--text-muted);
-    font-weight: normal;
-    margin: 0;
-}
-
-/* =========================================
-   ІНФОРМАЦІЙНА ПЛАШКА
-   ========================================= */
-.info-banner {
-    background-color: var(--c-blue-50);
-    border-left: 4px solid var(--color-primary);
-    padding: 14px 18px;
-    border-radius: var(--radius-md);
-    margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    color: var(--c-blue-900);
-    font-size: 0.95rem;
-    animation: fadeInUp 0.4s ease forwards;
-}
-
-.info-banner i {
-    color: var(--color-primary);
-    font-size: 1.4rem;
-}
-
-.sync-text {
-    color: var(--text-muted);
+.bells-duration-hint {
     font-size: 0.85rem;
-    display: block;
-    margin-top: 4px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.bells-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+.bell-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 1rem 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--c-blue-50);
+    border: 1px solid rgba(226, 232, 240, 0.85);
+    text-align: center;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.bell-slot-num {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.bell-slot-time {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--c-blue-900);
+    white-space: nowrap;
+}
+
+.bell-slot.is-past {
+    opacity: 0.55;
+}
+
+.bell-slot.is-current {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    box-shadow: 0 6px 16px rgba(74, 119, 168, 0.28);
+    transform: translateY(-2px);
+}
+
+.bell-slot.is-current .bell-slot-num {
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.bell-slot.is-current .bell-slot-time {
+    color: #ffffff;
+}
+
+.bell-slot.is-next {
+    background: var(--bg-surface);
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.bell-slot.is-next .bell-slot-num {
+    color: var(--color-primary);
+}
+
+@media (max-width: 1200px) {
+    .bells-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .bells-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }

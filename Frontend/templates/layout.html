@@ -18,8 +18,8 @@
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha256-GzSkJVLJbxDk36qko2cnawOGiqz/Y8GsQv/jMTUrx1Q=" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="{% static 'css/datepicker.css' %}">
     <link rel="stylesheet" href="{% static 'css/variables.css' %}">
+    <link rel="stylesheet" href="{% static 'css/datepicker.css' %}">
     <link rel="stylesheet" href="{% static 'css/layout.css' %}">
     <link rel="stylesheet" href="{% static 'css/notification_bell.css' %}">
     {% block extra_css %}{% endblock %}
@@ -42,7 +42,7 @@
                 <a href="{% url 'schedule' %}" class="nav-item {% if request.resolver_match.url_name == 'schedule' %}active{% endif %}" data-tooltip="Розклад">
                     <i class="fa-regular fa-calendar-days"></i> <span>Розклад</span>
                 </a>
-                <a href="{% url 'my-disciplines' %}" class="nav-item js-student-only {% if request.resolver_match.url_name == 'my-disciplines' %}active{% endif %}" data-tooltip="Мої дисципліни" data-roles="student" style="display: none;">
+                <a href="{% url 'my-disciplines' %}" class="nav-item {% if request.resolver_match.url_name == 'my-disciplines' %}active{% endif %}" data-tooltip="Мої дисципліни" data-roles="student" hidden>
                     <i class="fa-solid fa-book-open"></i> <span>Мої дисципліни</span>
                 </a>
                 <a href="#" class="nav-item" data-tooltip="Аудиторії">
@@ -50,23 +50,23 @@
                 </a>
 
                 <!-- Пункт для викладача та диспетчера -->
-                <a href="{% url 'bookings' %}" class="nav-item js-teacher-dispatcher-only {% if request.resolver_match.url_name == 'bookings' %}active{% endif %}" data-tooltip="Мої бронювання" data-roles="teacher dispatcher" style="display: none;">
+                <a href="{% url 'bookings' %}" class="nav-item {% if request.resolver_match.url_name == 'bookings' %}active{% endif %}" data-tooltip="Мої бронювання" data-roles="teacher dispatcher" hidden>
                     <i class="fa-solid fa-bookmark"></i> <span>Мої бронювання</span>
                 </a>
 
                 <!-- Адмін-блок для диспетчера -->
-                <div class="sidebar-heading js-admin-heading" style="display: none;">Адміністрування</div>
+                <div class="sidebar-heading" data-roles="dispatcher" hidden>Адміністрування</div>
 
-                <a href="{% url 'conflicts' %}" class="nav-item js-dispatcher-only {% if request.resolver_match.url_name == 'conflicts' %}active{% endif %}" data-tooltip="Конфлікти" data-roles="dispatcher" style="display: none;">
+                <a href="{% url 'conflicts' %}" class="nav-item {% if request.resolver_match.url_name == 'conflicts' %}active{% endif %}" data-tooltip="Конфлікти" data-roles="dispatcher" hidden>
                     <i class="fa-solid fa-triangle-exclamation"></i> <span>Конфлікти</span>
                 </a>
-                <a href="{% url 'saz-import' %}" class="nav-item js-dispatcher-only {% if request.resolver_match.url_name == 'saz-import' %}active{% endif %}" data-tooltip="Імпорт із САЗ" data-roles="dispatcher" style="display: none;">
+                <a href="{% url 'saz-import' %}" class="nav-item {% if request.resolver_match.url_name == 'saz-import' %}active{% endif %}" data-tooltip="Імпорт із САЗ" data-roles="dispatcher" hidden>
                     <i class="fa-solid fa-cloud-arrow-down"></i> <span>Імпорт із САЗ</span>
                 </a>
-                <a href="{% url 'audit-log' %}" class="nav-item js-dispatcher-only {% if request.resolver_match.url_name == 'audit-log' %}active{% endif %}" data-tooltip="Журнал аудиту" data-roles="dispatcher" style="display: none;">
+                <a href="{% url 'audit-log' %}" class="nav-item {% if request.resolver_match.url_name == 'audit-log' %}active{% endif %}" data-tooltip="Журнал аудиту" data-roles="dispatcher" hidden>
                     <i class="fa-solid fa-clipboard-list"></i> <span>Журнал аудиту</span>
                 </a>
-                <a href="#" class="nav-item js-dispatcher-only" data-tooltip="Користувачі" data-roles="dispatcher" style="display: none;">
+                <a href="#" class="nav-item" data-tooltip="Користувачі" data-roles="dispatcher" hidden>
                     <i class="fa-solid fa-users-gear"></i> <span>Користувачі</span>
                 </a>
             </nav>
@@ -105,8 +105,8 @@
             <footer class="app-footer">
                 <span>© 2026 UniSpace · Система керування аудиторним фондом</span>
                 <div class="footer-links">
-                    <a href="#">Підтримка</a>
-                    <a href="#">Документація</a>
+                    <a href="#" class="js-support-trigger">Підтримка</a>
+                    <a href="https://github.com/ukma-fin-ssdm-2026/unispace" target="_blank" rel="noopener noreferrer">Документація</a>
                 </div>
             </footer>
 
@@ -126,6 +126,43 @@
             <div>
                 <button id="btn-global-cancel" class="modal-btn btn-grey">Залишитись</button>
                 <button id="btn-global-confirm" class="modal-btn btn-danger">Так, вийти</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальне вікно підтримки -->
+    <div id="global-support-modal" class="modal-overlay">
+        <div class="modal-box support-modal-box">
+            <div class="support-modal-icon">
+                <i class="fa-solid fa-life-ring"></i>
+            </div>
+            <h3 class="support-modal-title">Підтримка UniSpace</h3>
+            <p class="support-modal-text">
+                Якщо виникли питання щодо розкладу, аудиторій або роботи системи - зверніться до відповідної служби:
+            </p>
+
+            <div class="support-modal-list">
+                <div class="support-modal-item">
+                    <i class="fa-regular fa-calendar-days"></i>
+                    <div>
+                        <strong>Розклад та аудиторії</strong>
+                        <span>Звертайтесь до навчального відділу або диспетчера вашого факультету.</span>
+                    </div>
+                </div>
+                <div class="support-modal-item">
+                    <i class="fa-regular fa-envelope"></i>
+                    <div>
+                        <strong>Технічна підтримка</strong>
+                        <span>Пишіть нам на <strong>support@unispace.ukma.edu.ua</strong> - відповідаємо в робочі дні.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="support-modal-actions">
+                <button id="btn-support-close" class="modal-btn btn-grey" type="button">Закрити</button>
+                <a href="mailto:support@unispace.ukma.edu.ua?subject=Підтримка%20UniSpace" class="modal-btn btn-primary-modal">
+                    <i class="fa-regular fa-paper-plane"></i> Написати на пошту
+                </a>
             </div>
         </div>
     </div>

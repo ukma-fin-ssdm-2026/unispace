@@ -1,4 +1,8 @@
-# UniSpace [![CI Pipeline](https://github.com/ukma-fin-ssdm-2026/unispace/actions/workflows/ci.yml/badge.svg)](https://github.com/ukma-fin-ssdm-2026/unispace/actions/workflows/ci.yml)
+# UniSpace 
+
+---
+
+[![CI Pipeline](https://github.com/ukma-fin-ssdm-2026/unispace/actions/workflows/ci.yml/badge.svg)](https://github.com/ukma-fin-ssdm-2026/unispace/actions/workflows/ci.yml) [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ukma-fin-ssdm-2026/unispace/badges/coverage.json)](https://github.com/ukma-fin-ssdm-2026/unispace/actions) [![Release](https://img.shields.io/github/v/release/ukma-fin-ssdm-2026/unispace?label=release)](https://github.com/ukma-fin-ssdm-2026/unispace/releases)
 
 **Жива система:**
 * Web UI (Фронтенд на Render) [(Відкрити застосунок)](https://unispace-front.onrender.com/login/)
@@ -6,6 +10,8 @@
 **Інтерактивна API Документація:**
 * Swagger UI [(Статична версія на GitHub Pages)](https://ukma-fin-ssdm-2026.github.io/unispace/)
 * Swagger UI [(Живий бекенд на Render)](https://unispace-wtf6.onrender.com/api/docs/)
+
+---
 
 ## Опис проєкту
 Розклад університету публікується в САЗ, але САЗ фіксує лише початковий стан: яка пара, у якої групи, в якій аудиторії. Реальні зміни — перенесення пари в інший кабінет, тимчасова зайнятість приміщення, накладки двох занять в одній аудиторії — відбуваються поза системою, узгоджуються в месенджерах і часто доходять до студентів із запізненням або не доходять узагалі.
@@ -18,7 +24,7 @@ UniSpace — вебзастосунок, який працює як шар ке�
 * **Створення бронювань:** гнучке бронювання аудиторій для занять або заходів.
 * **Управління аудиторним фондом:** контроль статусу та доступності приміщень.
 * **Попередження конфліктів:** алгоритми недопущення накладок (Race Condition) та подвійного бронювання однієї аудиторії.
-* **Сповіщення:** студенти отримують лист і сповіщення в застосунку про зміну аудиторії, викладачі — про конфлікти розкладу; непрочитані видно на дзвіночку у верхній панелі.
+* **Сповіщення:** студенти отримують лист (із проєктної скриньки `unispace.notifications@gmail.com`) і сповіщення в застосунку про зміну аудиторії, викладачі — про конфлікти розкладу; непрочитані видно на дзвіночку у верхній панелі.
 * **Журнал аудиту:** кожне перенесення і скасування записується з автором, часом і причиною; записи не можна змінити чи видалити навіть в обхід застосунку (тригер PostgreSQL).
 * **Інтелектуальний пошук:** підбір вільних приміщень на основі заданої місткості, часу та необхідного обладнання.
 * **Безпечна авторизація:** єдиний вхід до системи (SSO) через університетський акаунт Microsoft (Entra ID) з підтримкою ролей користувачів.
@@ -123,6 +129,13 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
   * `MS_CLIENT_SECRET` = `<секретний-ключ>` *(Client Secret/Value)*
 * `MS_REDIRECT_URI` = `https://unispace-wtf6.onrender.com/auth/microsoft/callback/`
 * `LOGIN_REDIRECT_URL` = `https://unispace-front.onrender.com/`
+* **Email-сповіщення (Brevo SMTP):** Для надсилання листів про зміну аудиторії налаштовано проєктну скриньку `unispace.notifications@gmail.com` (підтверджену як відправника в Brevo) та SMTP-сервіс Brevo:
+  * `EMAIL_HOST` = `smtp-relay.brevo.com`
+  * `EMAIL_PORT` = `587`
+  * `EMAIL_HOST_USER` = `c7066b001@smtp-brevo.com`
+  * `EMAIL_HOST_PASSWORD` = `<smtp-ключ-brevo>`
+  * `DEFAULT_FROM_EMAIL` = `UniSpace <unispace.notifications@gmail.com>`
+  * `FRONTEND_BASE_URL` = `https://unispace-front.onrender.com`
 
 ### 3. Frontend (Web UI)
 Оскільки фронтенд також працює на базі Django, він розгортається аналогічно, використовуючи WhiteNoise для роздачі статичних файлів (CSS, JS).

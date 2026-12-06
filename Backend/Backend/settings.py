@@ -240,6 +240,9 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "API для системи керування аудиторним фондом UniSpace",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Префікс, який drf-spectacular вираховує сам, залежить від ОС (на Windows шляхи з \ не збігаються з /api).
+    # Явне значення дає однакові operationId і теги скрізь: v1_..., тег v1.
+    "SCHEMA_PATH_PREFIX": "/api",
     # Однакові назви полів «status» у різних ресурсах: явні назви перелічень замість автоматичних (StatusA69Enum).
     "ENUM_NAME_OVERRIDES": {
         "SyncStatusEnum": ["in_progress", "success", "failed"],

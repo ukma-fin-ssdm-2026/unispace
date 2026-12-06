@@ -55,6 +55,8 @@ jobs:
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run_full != 'false') }}
     runs-on: [self-hosted, linux]
     timeout-minutes: 20
+    permissions:
+      contents: write
 
     # PostgreSQL для CI (ADR-002): та сама СУБД, що в Docker локально і на Render.
     # Потрібен, бо моделі використовують можливості лише PostgreSQL (ExclusionConstraint).
@@ -133,6 +135,28 @@ jobs:
       run: >-
         pytest -v --cov=api --cov-branch --cov-report=term-missing --cov-report=html
         --cov-report=json:coverage.json --junitxml=test-results.xml --cov-fail-under=75
+
+    - name: Generate coverage badge JSON
+      run: python scripts/generate_coverage_badge.py
+
+    - name: Update coverage badge branch
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      shell: bash
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git fetch origin badges:badges 2>/dev/null || true
+        git worktree add /tmp/badges-worktree badges 2>/dev/null || git worktree add -B badges /tmp/badges-worktree HEAD
+        cp coverage-badge.json /tmp/badges-worktree/coverage.json
+        (
+          cd /tmp/badges-worktree
+          git add coverage.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update coverage badge"
+            git push origin badges
+          fi
+        )
+        git worktree remove --force /tmp/badges-worktree
 
     # Відпрацювання Lab07: підсумок тестів і покриття на сторінці прогону (Summary).
     # if: always() - щоб підсумок був і тоді, коли тести впали.

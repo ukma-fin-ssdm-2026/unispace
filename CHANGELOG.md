@@ -5,6 +5,26 @@
 Формат базується на [Keep a Changelog](https://keepachangelog.com/uk/1.0.0/), 
 а цей проєкт дотримується [Семантичного версіонування](https://semver.org/lang/uk/).
 
+## [0.9.0](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.8.0...v0.9.0) (2026-12-06)
+
+
+### Features
+
+* add custom action dropdown and auto-apply filters ([#413](https://github.com/ukma-fin-ssdm-2026/unispace/issues/413)) ([73492a7](https://github.com/ukma-fin-ssdm-2026/unispace/commit/73492a7be22480b7f9ed2926de6dd46fdf35de58))
+* refine dashboard view and clean up layout styles and scripts ([#412](https://github.com/ukma-fin-ssdm-2026/unispace/issues/412)) ([84203c8](https://github.com/ukma-fin-ssdm-2026/unispace/commit/84203c8d8e56f6f4813bfb29694ca277715d2159))
+
+
+### Bug Fixes
+
+* increase timeout for saz schedule import ([#418](https://github.com/ukma-fin-ssdm-2026/unispace/issues/418)) ([702622c](https://github.com/ukma-fin-ssdm-2026/unispace/commit/702622c395af75b59ad9214b7ab064f60e36c537))
+* read ALLOW_DEV_LOGIN from environment in settings ([#416](https://github.com/ukma-fin-ssdm-2026/unispace/issues/416)) ([8fe41a9](https://github.com/ukma-fin-ssdm-2026/unispace/commit/8fe41a9b24f7b2877e95d77f4ceb0481e4d82578))
+* remove global html ignore and add missing templates ([#415](https://github.com/ukma-fin-ssdm-2026/unispace/issues/415)) ([9238192](https://github.com/ukma-fin-ssdm-2026/unispace/commit/9238192b02cb7f95e06c32370fd03fb6c8e7ee44))
+
+
+### Documentation
+
+* update project status ([#419](https://github.com/ukma-fin-ssdm-2026/unispace/issues/419)) ([1588d23](https://github.com/ukma-fin-ssdm-2026/unispace/commit/1588d231b71635fc7965e673a8cfdbcfb51b55aa))
+
 ## [0.8.0](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.7.0...v0.8.0) (2026-12-04)
 
 

@@ -63,5 +63,9 @@ def test_each_request_gets_its_own_id_and_context_is_cleared():
 
 
 def test_outside_request_returns_fresh_id():
-    assert GENERATED.fullmatch(get_request_id())
-    assert get_request_id() != get_request_id()
+    first = get_request_id()
+    second = get_request_id()
+
+    assert GENERATED.fullmatch(first)
+    assert GENERATED.fullmatch(second)
+    assert first != second

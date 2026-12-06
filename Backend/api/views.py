@@ -30,6 +30,7 @@ from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 
 from .models import AuditLog, Room, Booking, Conflict, Lesson, SyncLog, User, AcademicGroup, StudentDiscipline
 from api.services import bookings, conflicts, saz_import, schedule
+from api.request_id import get_request_id
 from api.services.room_suggestions import suggest_rooms
 from api.services.room_occupancy import get_previous_booking
 
@@ -125,7 +126,7 @@ def get_validation_error_response(errors):
             "code": "VALIDATION_ERROR",
             "message": "Запит містить невалідні поля",
             "details": [{"field": k, "message": v[0]} for k, v in errors.items()],
-            "request_id": "req_abc123",
+            "request_id": get_request_id(),
             "documentation": "https://api.unispace.com/docs/errors#validation",
         }
     }
@@ -137,7 +138,7 @@ def get_error_response(code, message, anchor):
         "error": {
             "code": code,
             "message": message,
-            "request_id": "req_abc123",
+            "request_id": get_request_id(),
             "documentation": f"https://api.unispace.com/docs/errors#{anchor}",
         }
     }

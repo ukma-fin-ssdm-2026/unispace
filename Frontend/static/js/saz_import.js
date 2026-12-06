@@ -137,7 +137,8 @@ document.addEventListener('unispace:user', (event) => {
         importButton.disabled = true;
         importButton.replaceChildren(el('i', { className: 'fa-solid fa-spinner fa-spin' }), el('span', { text: 'Імпортуємо…' }));
         try {
-            showResult(await UniSpaceApi.post('sync/', { body: new FormData(form) }));
+            const IMPORT_TIMEOUT_MS = 60000;
+            showResult(await UniSpaceApi.post('sync/', { body: new FormData(form), timeout: IMPORT_TIMEOUT_MS }));
             form.reset();
             if (semesterStartInput) {
                 setPickerDate(semesterStartInput, '');

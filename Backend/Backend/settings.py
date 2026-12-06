@@ -31,6 +31,7 @@ SECRET_KEY = os.environ.get("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DEBUG", "False") == "True"
+ALLOW_DEV_LOGIN = os.environ.get("ALLOW_DEV_LOGIN", str(DEBUG)) == "True"
 
 if not DEBUG:
     SESSION_COOKIE_SAMESITE = "None"

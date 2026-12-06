@@ -58,7 +58,16 @@ class ErrorResponseSerializer(serializers.Serializer):
 class RoomSerializer(serializers.ModelSerializer):
     class Meta:
         model = Room
-        fields = ["id", "building", "number", "capacity", "has_computers", "projector_working", "is_available"]
+        fields = [
+            "id",
+            "building",
+            "number",
+            "capacity",
+            "board_type",
+            "has_computers",
+            "projector_working",
+            "is_available",
+        ]
 
         extra_kwargs = {
             "number": {"help_text": "Назва або номер аудиторії (напр., 4-230)"},

@@ -1945,6 +1945,10 @@ components:
           minimum: 0
           title: Місткість
           description: Місткість (кількість посадкових місць)
+        board_type:
+          type: string
+          title: Тип дошки
+          maxLength: 50
         has_computers:
           type: boolean
           title: Наявність комп'ютерів

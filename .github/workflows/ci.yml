@@ -150,7 +150,7 @@ jobs:
         cp coverage-badge.json /tmp/badges-worktree/coverage.json
         (
           cd /tmp/badges-worktree
-          git add coverage.json
+          git add -f coverage.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: update coverage badge"
             git push origin badges

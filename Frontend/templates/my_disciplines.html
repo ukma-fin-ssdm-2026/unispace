@@ -1,0 +1,92 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block title %}Мої дисципліни — UniSpace{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pages.css' %}">
+<link rel="stylesheet" href="{% static 'css/schedule.css' %}">
+<link rel="stylesheet" href="{% static 'css/my_disciplines.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Мої дисципліни</h1>
+        <p class="page-subtitle">Оберіть дисципліни та практичні групи — у розкладі відображатимуться лише вони та відповідні лекції.</p>
+    </div>
+    <a href="{% url 'schedule' %}" class="btn btn-outline">
+        <i class="fa-regular fa-calendar-days"></i>
+        <span>До розкладу</span>
+    </a>
+</div>
+
+<div id="disciplines-notice" hidden></div>
+
+<section class="panel">
+    <h2>Додати дисципліну</h2>
+    <form id="add-discipline-form" class="discipline-form" autocomplete="off">
+        <div class="field discipline-search-field">
+            <label for="discipline-search-input">Дисципліна</label>
+            <div class="autocomplete-wrap" id="discipline-autocomplete">
+                <input
+                    type="text"
+                    id="discipline-search-input"
+                    placeholder="Почніть вводити назву предмета…"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="discipline-suggestions"
+                >
+                <div class="autocomplete-menu" id="discipline-suggestions" role="listbox" hidden></div>
+            </div>
+        </div>
+
+        <div class="field discipline-group-field">
+            <label for="discipline-group-select">Група</label>
+            <select id="discipline-group-select" disabled>
+                <option value="">Спочатку оберіть дисципліну</option>
+            </select>
+        </div>
+
+        <div class="discipline-submit-wrap">
+            <button type="submit" class="btn btn-primary" id="btn-add-discipline" disabled>
+                <i class="fa-solid fa-plus"></i>
+                <span>Додати</span>
+            </button>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="disciplines-panel-header">
+        <h2>Обрані дисципліни</h2>
+        <div class="group-dropdown course-filter-dropdown" id="course-filter-dropdown" hidden>
+            <button
+                type="button"
+                class="group-dropdown-trigger"
+                id="course-filter-trigger"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+            >
+                <span class="group-dropdown-value" id="course-filter-label">Усі курси</span>
+                <i class="fa-solid fa-chevron-down group-dropdown-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="group-dropdown-menu" id="course-filter-menu" hidden>
+                <div class="group-dropdown-list" id="course-filter-options" role="listbox"></div>
+            </div>
+            <input type="hidden" id="course-filter-value" value="">
+        </div>
+    </div>
+
+    <div id="my-disciplines-list">
+        <div class="state-message">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span>Завантаження списку…</span>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/my_disciplines.js' %}"></script>
+{% endblock %}

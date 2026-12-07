@@ -37,3 +37,13 @@
 /* --- Сторінки --- */
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
 .pager-label { color: var(--text-muted); font-size: .9rem; }
+
+/* --- Дії диспетчера та форма --- */
+.page-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.room-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: auto; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.form-checks { margin-bottom: .5rem; }
+
+@media (max-width: 720px) {
+    .form-grid { grid-template-columns: 1fr; }
+}

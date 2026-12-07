@@ -15,7 +15,10 @@
             <h1>Аудиторії</h1>
             <p class="page-subtitle">Довідник аудиторного фонду: місткість і обладнання кожної аудиторії.</p>
         </div>
-        <button id="btn-refresh" type="button" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Оновити</button>
+        <div class="page-actions">
+            <button id="btn-add-room" type="button" class="btn btn-primary" hidden><i class="fa-solid fa-plus"></i> Додати аудиторію</button>
+            <button id="btn-refresh" type="button" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Оновити</button>
+        </div>
     </div>
 
     <div id="access-notice" hidden></div>
@@ -56,6 +59,43 @@
                 <div class="state-message"><i class="fa-solid fa-spinner fa-spin"></i>Завантаження аудиторій…</div>
             </div>
         </section>
+    </div>
+
+        <!-- Створення й редагування аудиторії: POST /rooms/, PATCH /rooms/{id}/ (лише диспетчер, FR-008) -->
+    <div id="room-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="room-modal-title">
+        <div class="modal-box modal-wide">
+            <h3 id="room-modal-title">Нова аудиторія</h3>
+            <div id="room-form-notice" hidden></div>
+            <form id="room-form" novalidate>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="room-building">Корпус</label>
+                        <input id="room-building" type="text" maxlength="20" required>
+                    </div>
+                    <div class="field">
+                        <label for="room-number">Номер аудиторії</label>
+                        <input id="room-number" type="text" maxlength="30" placeholder="Наприклад: 4-230" required>
+                    </div>
+                    <div class="field">
+                        <label for="room-capacity">Місткість</label>
+                        <input id="room-capacity" type="number" min="1" step="1" inputmode="numeric" required>
+                    </div>
+                    <div class="field">
+                        <label for="room-board-type">Тип дошки (необов'язково)</label>
+                        <input id="room-board-type" type="text" maxlength="50" placeholder="Наприклад: крейдяна">
+                    </div>
+                </div>
+                <div class="check-group form-checks">
+                    <label class="check"><input id="room-projector" type="checkbox"> Справний проєктор</label>
+                    <label class="check"><input id="room-computers" type="checkbox"> Комп'ютери</label>
+                    <label class="check"><input id="room-available" type="checkbox" checked> Доступна для використання</label>
+                </div>
+                <div class="modal-footer">
+                    <button id="btn-room-close" type="button" class="btn btn-outline">Закрити</button>
+                    <button id="btn-room-save" type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Зберегти</button>
+                </div>
+            </form>
+        </div>
     </div>
 {% endblock %}
 

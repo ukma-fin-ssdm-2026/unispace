@@ -3,6 +3,7 @@
  * Показує корпус, місткість і обладнання аудиторії (FR-009): тип дошки, проєктор, комп'ютери.
  * Якщо обладнання немає, виводиться «Обладнання відсутнє», а не порожнє місце.
  * Використовує UniSpaceApi та el() із api.js; дані з API вставляються в DOM лише через textContent.
+ * Диспетчер додає й редагує аудиторії (POST /rooms/, PATCH /rooms/{id}/, FR-008).
  *
  * Примітка щодо використання ШІ: скрипт згенеровано ШІ (Claude).
  */
@@ -33,12 +34,27 @@ document.addEventListener('unispace:user', (event) => {
     const prevButton = document.getElementById('btn-prev');
     const nextButton = document.getElementById('btn-next');
     const pagerLabel = document.getElementById('pager-label');
+    const isDispatcher = role === 'dispatcher';
+    const addButton = document.getElementById('btn-add-room');
+    const formModal = document.getElementById('room-modal');
+    const formTitle = document.getElementById('room-modal-title');
+    const formNotice = document.getElementById('room-form-notice');
+    const roomForm = document.getElementById('room-form');
+    const fieldBuilding = document.getElementById('room-building');
+    const fieldNumber = document.getElementById('room-number');
+    const fieldCapacity = document.getElementById('room-capacity');
+    const fieldBoardType = document.getElementById('room-board-type');
+    const fieldProjector = document.getElementById('room-projector');
+    const fieldComputers = document.getElementById('room-computers');
+    const fieldAvailable = document.getElementById('room-available');
+    const saveButton = document.getElementById('btn-room-save');
 
     const DEBOUNCE_MS = 300;
 
     let requestId = 0; // відповідь на застарілий запит ігноруємо
     let debounceTimer = null;
     let offset = 0;
+    let editingRoom = null; // аудиторія у формі; null для нової
 
     // --- Сповіщення ---
 
@@ -66,6 +82,15 @@ document.addEventListener('unispace:user', (event) => {
         if (room.projector_working) items.push({ icon: 'fa-video', text: 'Проєктор' });
         if (room.has_computers) items.push({ icon: 'fa-computer', text: "Комп'ютери" });
         return items;
+    }
+
+    function roomActions(room) {
+        const editButton = el('button', { className: 'btn btn-outline', attrs: { type: 'button' } }, [
+            el('i', { className: 'fa-solid fa-pen' }),
+            el('span', { text: 'Редагувати' }),
+        ]);
+        editButton.addEventListener('click', () => openRoomForm(room));
+        return el('div', { className: 'room-actions' }, [editButton]);
     }
 
     function roomCard(room) {
@@ -96,6 +121,7 @@ document.addEventListener('unispace:user', (event) => {
                 el('div', { className: 'room-badges' }, badges),
             ]),
             equipmentBox,
+            isDispatcher ? roomActions(room) : null,
         ]);
     }
 
@@ -149,6 +175,52 @@ document.addEventListener('unispace:user', (event) => {
         return params;
     }
 
+        // --- Створення й редагування (диспетчер, FR-008) ---
+
+    function setModal(modal, open) {
+        modal.classList.toggle('active', open);
+    }
+
+    function showFormNotice(text) {
+        formNotice.hidden = false;
+        formNotice.className = 'notice notice-error';
+        formNotice.textContent = text;
+    }
+
+    function openRoomForm(room = null) {
+        editingRoom = room;
+        formTitle.textContent = room ? `Редагувати аудиторію ${room.number}` : 'Нова аудиторія';
+        fieldBuilding.value = room?.building ?? '';
+        fieldNumber.value = room?.number ?? '';
+        fieldCapacity.value = room?.capacity ?? '';
+        fieldBoardType.value = room?.board_type ?? '';
+        fieldProjector.checked = room?.projector_working ?? false;
+        fieldComputers.checked = room?.has_computers ?? false;
+        fieldAvailable.checked = room?.is_available ?? true;
+        formNotice.hidden = true;
+        setModal(formModal, true);
+        fieldBuilding.focus();
+    }
+
+    function readRoomForm() {
+        return {
+            building: fieldBuilding.value.trim(),
+            number: fieldNumber.value.trim(),
+            capacity: Number(fieldCapacity.value),
+            board_type: fieldBoardType.value.trim(),
+            projector_working: fieldProjector.checked,
+            has_computers: fieldComputers.checked,
+            is_available: fieldAvailable.checked,
+        };
+    }
+
+    /** Перевірки до запиту; решту (наприклад, дубль «корпус + номер») перевіряє бекенд і повертає 400. */
+    function roomFormProblem(data) {
+        if (!data.building) return 'Вкажіть корпус.';
+        if (!data.number) return 'Вкажіть номер аудиторії.';
+        if (!Number.isInteger(data.capacity) || data.capacity < 1) return 'Місткість має бути цілим числом від 1.';
+        return null;
+    }
 
     // --- Запит ---
 
@@ -222,6 +294,40 @@ document.addEventListener('unispace:user', (event) => {
         offset += PAGE_SIZE;
         void loadRooms();
     });
+
+
+        if (isDispatcher) {
+        addButton.hidden = false;
+        addButton.addEventListener('click', () => openRoomForm());
+        document.getElementById('btn-room-close').addEventListener('click', () => setModal(formModal, false));
+
+        roomForm.addEventListener('submit', async (submitEvent) => {
+            submitEvent.preventDefault();
+            const data = readRoomForm();
+            const problem = roomFormProblem(data);
+            if (problem) {
+                showFormNotice(problem);
+                return;
+            }
+
+            const wasEditing = editingRoom !== null;
+            saveButton.disabled = true;
+            try {
+                if (wasEditing) {
+                    await UniSpaceApi.patch(`rooms/${editingRoom.id}/`, { json: data });
+                } else {
+                    await UniSpaceApi.post('rooms/', { json: data });
+                }
+                setModal(formModal, false);
+                await loadRooms();
+                showNotice('success', `Аудиторію ${data.number} ${wasEditing ? 'оновлено' : 'додано'}.`);
+            } catch (error) {
+                showFormNotice(`Не вдалося зберегти: ${UniSpaceApi.describeError(error)}`);
+            } finally {
+                saveButton.disabled = false;
+            }
+        });
+    }
 
 
     refreshButton.addEventListener('click', () => {

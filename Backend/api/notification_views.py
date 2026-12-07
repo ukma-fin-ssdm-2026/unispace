@@ -33,7 +33,11 @@ class NotificationQuerySerializer(serializers.Serializer):
 
 class NotificationSerializer(serializers.ModelSerializer):
     type = serializers.CharField(
-        read_only=True, help_text="room_changed - зміна аудиторії, conflict_detected - конфлікт розкладу"
+        read_only=True,
+        help_text=(
+            "room_changed - зміна аудиторії, conflict_detected - конфлікт розкладу, "
+            "sync_failed - невдала синхронізація із САЗ (для диспетчера)"
+        ),
     )
 
     class Meta:

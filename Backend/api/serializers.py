@@ -30,7 +30,7 @@ class ErrorSchemaSerializer(serializers.Serializer):
     code = serializers.CharField(default="VALIDATION_ERROR")
     message = serializers.CharField()
     details = ErrorDetailSerializer(many=True, required=False)
-    request_id = serializers.CharField(default="req_abc123")
+    request_id = serializers.CharField(help_text="Ідентифікатор запиту; дублюється в заголовку X-Request-ID")
     documentation = serializers.URLField()
 
 
@@ -43,7 +43,7 @@ class ErrorSchemaSerializer(serializers.Serializer):
                     "code": "VALIDATION_ERROR",
                     "message": "Запит містить невалідні поля",
                     "details": [{"field": "lesson_id", "message": "Обов'язкове поле."}],
-                    "request_id": "req_abc123",
+                    "request_id": "req_9f2c4e1a7b3d",
                     "documentation": "https://api.unispace.com/docs/errors#validation",
                 }
             },
@@ -161,6 +161,16 @@ class BookingCreateSerializer(serializers.Serializer):
 class BookingChangeRoomSerializer(serializers.Serializer):
     room_id = serializers.UUIDField(help_text="ID нової аудиторії")
     reason = serializers.CharField(required=False, allow_blank=True, default="", help_text="Причина зміни аудиторії")
+
+
+class BookingCancelSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=255,
+        help_text="Причина скасування; записується в журнал аудиту (FR-017)",
+    )
 
 
 class BookingResponseSerializer(BookingCreateSerializer):

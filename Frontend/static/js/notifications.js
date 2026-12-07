@@ -10,6 +10,7 @@ document.addEventListener('unispace:user', () => {
     const TYPES = {
         room_changed: { title: 'Змінено аудиторію', icon: 'fa-solid fa-right-left', className: '' },
         conflict_detected: { title: 'Конфлікт розкладу', icon: 'fa-solid fa-triangle-exclamation', className: 'is-conflict' },
+        sync_failed: { title: 'Збій синхронізації із САЗ', icon: 'fa-solid fa-rotate', className: 'is-conflict' },
     };
     const DEFAULT_TYPE = { title: 'Сповіщення', icon: 'fa-regular fa-bell', className: '' };
 

@@ -202,7 +202,8 @@ paths:
     delete:
       operationId: v1_bookings_destroy
       description: 'Бронювання не видаляється: отримує статус cancelled, у журнал
-        аудиту додається запис.'
+        аудиту додається запис (за потреби з причиною скасування). Для заняття, що
+        вже закінчилося, скасування недоступне (409).'
       summary: Скасувати бронювання
       parameters:
       - in: path
@@ -219,6 +220,12 @@ paths:
       responses:
         '204':
           description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '403':
           content:
             application/json:
@@ -226,6 +233,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -1763,13 +1776,14 @@ components:
             $ref: '#/components/schemas/ErrorDetail'
         request_id:
           type: string
-          default: req_abc123
+          description: Ідентифікатор запиту; дублюється в заголовку X-Request-ID
         documentation:
           type: string
           format: uri
       required:
       - documentation
       - message
+      - request_id
     HealthCheckResponse:
       type: object
       properties:
@@ -1790,7 +1804,7 @@ components:
           type: string
           readOnly: true
           description: room_changed - зміна аудиторії, conflict_detected - конфлікт
-            розкладу
+            розкладу, sync_failed - невдала синхронізація із САЗ (для диспетчера)
         message:
           type: string
           title: Текст сповіщення

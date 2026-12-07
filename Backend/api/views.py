@@ -30,6 +30,7 @@ from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 
 from .models import AuditLog, Room, Booking, Conflict, Lesson, SyncLog, User, AcademicGroup, StudentDiscipline
 from api.services import bookings, conflicts, saz_import, schedule
+from api.request_id import get_request_id
 from api.services.room_suggestions import suggest_rooms
 from api.services.room_occupancy import get_previous_booking
 
@@ -40,6 +41,7 @@ from .serializers import (
     AvailableSlotsResponseSerializer,
     BookingCreateSerializer,
     BookingResponseSerializer,
+    BookingCancelSerializer,
     ErrorResponseSerializer,
     RoomQuerySerializer,
     AvailableSlotsQuerySerializer,
@@ -125,7 +127,7 @@ def get_validation_error_response(errors):
             "code": "VALIDATION_ERROR",
             "message": "Запит містить невалідні поля",
             "details": [{"field": k, "message": v[0]} for k, v in errors.items()],
-            "request_id": "req_abc123",
+            "request_id": get_request_id(),
             "documentation": "https://api.unispace.com/docs/errors#validation",
         }
     }
@@ -137,7 +139,7 @@ def get_error_response(code, message, anchor):
         "error": {
             "code": code,
             "message": message,
-            "request_id": "req_abc123",
+            "request_id": get_request_id(),
             "documentation": f"https://api.unispace.com/docs/errors#{anchor}",
         }
     }
@@ -400,8 +402,19 @@ class BookingDetailAPIView(APIView):
 
     @extend_schema(
         summary="Скасувати бронювання",
-        description="Бронювання не видаляється: отримує статус cancelled, у журнал аудиту додається запис.",
-        responses={204: None, 403: ErrorResponseSerializer, 404: ErrorResponseSerializer},
+        description=(
+            "Бронювання не видаляється: отримує статус cancelled, у журнал аудиту додається запис "
+            "(за потреби з причиною скасування). "
+            "Для заняття, що вже закінчилося, скасування недоступне (409)."
+        ),
+        request=BookingCancelSerializer,
+        responses={
+            204: None,
+            400: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
     )
     def delete(self, request, pk, format=None):
         booking = Booking.objects.select_related("lesson", "room").filter(pk=pk).first()
@@ -411,7 +424,13 @@ class BookingDetailAPIView(APIView):
         if not can_manage_lesson(request.user, booking.lesson):
             return forbidden_response("Викладач може скасовувати лише бронювання власних занять")
 
-        bookings.cancel_booking(booking, request.user)
+        form = BookingCancelSerializer(data=request.data)
+        if not form.is_valid():
+            return Response(get_validation_error_response(form.errors), status=status.HTTP_400_BAD_REQUEST)
+        try:
+            bookings.cancel_booking(booking, request.user, form.validated_data["reason"])
+        except bookings.LessonAlreadyPassedError as error:
+            return conflict_response(str(error))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

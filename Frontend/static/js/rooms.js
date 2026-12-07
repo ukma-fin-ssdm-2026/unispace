@@ -24,8 +24,16 @@ document.addEventListener('unispace:user', (event) => {
     const pageNotice = document.getElementById('page-notice');
     const listBox = document.getElementById('rooms-list');
     const refreshButton = document.getElementById('btn-refresh');
+    const buildingInput = document.getElementById('filter-building');
+    const capacityInput = document.getElementById('filter-capacity');
+    const projectorCheckbox = document.getElementById('filter-projector');
+    const computersCheckbox = document.getElementById('filter-computers');
+    const resetButton = document.getElementById('btn-reset');
+
+    const DEBOUNCE_MS = 300;
 
     let requestId = 0; // відповідь на застарілий запит ігноруємо
+    let debounceTimer = null;
 
     // --- Сповіщення ---
 
@@ -91,20 +99,55 @@ document.addEventListener('unispace:user', (event) => {
     }
 
     function renderEmpty() {
+        const text = filtersActive() ? 'Аудиторій за обраними умовами немає.' : 'У довіднику ще немає аудиторій.';
         listBox.replaceChildren(el('div', { className: 'state-message' }, [
             el('i', { className: 'fa-solid fa-door-closed' }),
-            el('span', { text: 'У довіднику ще немає аудиторій.' }),
+            el('span', { text }),
         ]));
     }
+
+
+    // --- Фільтри (FR-018) ---
+
+    function filtersActive() {
+        return Boolean(
+            buildingInput.value.trim() || capacityInput.value.trim() || projectorCheckbox.checked || computersCheckbox.checked
+        );
+    }
+
+    /** Місткість має бути цілим числом від 1; помилку показуємо одразу, не чекаючи відповіді 400. */
+    function capacityIsInvalid() {
+        const raw = capacityInput.value.trim();
+        if (capacityInput.validity.badInput) return true;
+        if (raw === '') return false;
+        const value = Number(raw);
+        return !Number.isInteger(value) || value < 1;
+    }
+
+    /** Увімкнений фільтр обмежує вибірку, вимкнений параметр не передає взагалі. */
+    function buildQuery() {
+        const params = new URLSearchParams({ limit: String(MAX_LIMIT) });
+        const building = buildingInput.value.trim();
+        if (building) params.set('building', building);
+        if (capacityInput.value.trim()) params.set('capacity', capacityInput.value.trim());
+        if (projectorCheckbox.checked) params.set('projector_working', 'true');
+        if (computersCheckbox.checked) params.set('has_computers', 'true');
+        return params;
+    }
+
 
     // --- Запит ---
 
     async function loadRooms() {
         hideNotice();
+        if (capacityIsInvalid()) {
+            showNotice('error', 'Мінімальна місткість має бути цілим числом від 1.');
+            return;
+        }
         const currentRequest = ++requestId;
         listBox.setAttribute('aria-busy', 'true');
         try {
-            const rooms = await UniSpaceApi.get(`rooms/?limit=${MAX_LIMIT}`);
+            const rooms = await UniSpaceApi.get(`rooms/?${buildQuery()}`);
             if (currentRequest !== requestId) return;
             if (rooms.length) {
                 renderRooms(rooms);
@@ -119,6 +162,24 @@ document.addEventListener('unispace:user', (event) => {
             if (currentRequest === requestId) listBox.removeAttribute('aria-busy');
         }
     }
+
+    function reloadSoon() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => void loadRooms(), DEBOUNCE_MS);
+    }
+
+    buildingInput.addEventListener('input', reloadSoon);
+    capacityInput.addEventListener('input', reloadSoon);
+    projectorCheckbox.addEventListener('change', () => void loadRooms());
+    computersCheckbox.addEventListener('change', () => void loadRooms());
+    resetButton.addEventListener('click', () => {
+        clearTimeout(debounceTimer);
+        buildingInput.value = '';
+        capacityInput.value = '';
+        projectorCheckbox.checked = false;
+        computersCheckbox.checked = false;
+        void loadRooms();
+    });
 
     refreshButton.addEventListener('click', () => {
         void loadRooms();

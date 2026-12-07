@@ -23,6 +23,29 @@
     <div id="rooms-content">
         <div id="page-notice" hidden></div>
 
+            <section class="panel">
+            <div class="rooms-filters">
+                <div class="field">
+                    <label for="filter-building">Корпус</label>
+                    <input id="filter-building" type="text" maxlength="20" placeholder="Наприклад: 4" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label for="filter-capacity">Мінімальна місткість</label>
+                    <input id="filter-capacity" type="number" min="1" step="1" inputmode="numeric" placeholder="Наприклад: 30">
+                </div>
+                <div class="filter-group">
+                    <span class="filter-title">Обладнання</span>
+                    <div class="check-group">
+                        <label class="check"><input id="filter-projector" type="checkbox"> Наявність проєктора</label>
+                        <label class="check"><input id="filter-computers" type="checkbox"> Комп'ютери</label>
+                    </div>
+                </div>
+                <div class="filters-actions">
+                    <button id="btn-reset" type="button" class="btn btn-outline">Скинути</button>
+                </div>
+            </div>
+        </section>
+
         <section class="panel">
             <div id="rooms-list" aria-live="polite">
                 <div class="state-message"><i class="fa-solid fa-spinner fa-spin"></i>Завантаження аудиторій…</div>

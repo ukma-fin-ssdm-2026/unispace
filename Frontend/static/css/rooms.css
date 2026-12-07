@@ -33,3 +33,7 @@
 .check { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; font-size: .9rem; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--color-primary); }
 .filters-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+/* --- Сторінки --- */
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
+.pager-label { color: var(--text-muted); font-size: .9rem; }

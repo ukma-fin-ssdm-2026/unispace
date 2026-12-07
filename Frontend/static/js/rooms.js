@@ -19,7 +19,7 @@ document.addEventListener('unispace:user', (event) => {
         return;
     }
 
-    const MAX_LIMIT = 200; // найбільше, що дозволяє API; сторінки з'являться в окремому коміті
+    const PAGE_SIZE = 20;
 
     const pageNotice = document.getElementById('page-notice');
     const listBox = document.getElementById('rooms-list');
@@ -29,11 +29,16 @@ document.addEventListener('unispace:user', (event) => {
     const projectorCheckbox = document.getElementById('filter-projector');
     const computersCheckbox = document.getElementById('filter-computers');
     const resetButton = document.getElementById('btn-reset');
+    const pager = document.getElementById('rooms-pager');
+    const prevButton = document.getElementById('btn-prev');
+    const nextButton = document.getElementById('btn-next');
+    const pagerLabel = document.getElementById('pager-label');
 
     const DEBOUNCE_MS = 300;
 
     let requestId = 0; // відповідь на застарілий запит ігноруємо
     let debounceTimer = null;
+    let offset = 0;
 
     // --- Сповіщення ---
 
@@ -107,6 +112,15 @@ document.addEventListener('unispace:user', (event) => {
     }
 
 
+    function renderPager(hasNext) {
+        const page = offset / PAGE_SIZE + 1;
+        pager.hidden = page === 1 && !hasNext;
+        pagerLabel.textContent = `Сторінка ${page}`;
+        prevButton.disabled = offset === 0;
+        nextButton.disabled = !hasNext;
+    }
+
+
     // --- Фільтри (FR-018) ---
 
     function filtersActive() {
@@ -126,7 +140,7 @@ document.addEventListener('unispace:user', (event) => {
 
     /** Увімкнений фільтр обмежує вибірку, вимкнений параметр не передає взагалі. */
     function buildQuery() {
-        const params = new URLSearchParams({ limit: String(MAX_LIMIT) });
+        const params = new URLSearchParams({ limit: String(PAGE_SIZE + 1), offset: String(offset) });
         const building = buildingInput.value.trim();
         if (building) params.set('building', building);
         if (capacityInput.value.trim()) params.set('capacity', capacityInput.value.trim());
@@ -146,17 +160,28 @@ document.addEventListener('unispace:user', (event) => {
         }
         const currentRequest = ++requestId;
         listBox.setAttribute('aria-busy', 'true');
-        try {
+                try {
             const rooms = await UniSpaceApi.get(`rooms/?${buildQuery()}`);
             if (currentRequest !== requestId) return;
-            if (rooms.length) {
-                renderRooms(rooms);
+
+            if (!rooms.length && offset > 0) {
+                // Сторінка спорожніла (змінили фільтр або видалили останню аудиторію): ідемо на попередню
+                offset = Math.max(0, offset - PAGE_SIZE);
+                await loadRooms();
+                return;
+            }
+            const hasNext = rooms.length > PAGE_SIZE;
+            const visible = rooms.slice(0, PAGE_SIZE);
+            if (visible.length) {
+                renderRooms(visible);
             } else {
                 renderEmpty();
             }
+            renderPager(hasNext);
         } catch (error) {
             if (currentRequest !== requestId) return;
             listBox.replaceChildren();
+            pager.hidden = true;
             showNotice('error', `Не вдалося завантажити аудиторії: ${UniSpaceApi.describeError(error)}`);
         } finally {
             if (currentRequest === requestId) listBox.removeAttribute('aria-busy');
@@ -165,21 +190,39 @@ document.addEventListener('unispace:user', (event) => {
 
     function reloadSoon() {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => void loadRooms(), DEBOUNCE_MS);
+        debounceTimer = setTimeout(() => {
+            offset = 0;
+            void loadRooms();
+        }, DEBOUNCE_MS);
     }
 
     buildingInput.addEventListener('input', reloadSoon);
     capacityInput.addEventListener('input', reloadSoon);
-    projectorCheckbox.addEventListener('change', () => void loadRooms());
-    computersCheckbox.addEventListener('change', () => void loadRooms());
+    function reloadFromStart() {
+        offset = 0;
+        void loadRooms();
+    }
+    projectorCheckbox.addEventListener('change', reloadFromStart);
+    computersCheckbox.addEventListener('change', reloadFromStart);
     resetButton.addEventListener('click', () => {
         clearTimeout(debounceTimer);
         buildingInput.value = '';
         capacityInput.value = '';
         projectorCheckbox.checked = false;
         computersCheckbox.checked = false;
+        reloadFromStart();
+    });
+
+
+    prevButton.addEventListener('click', () => {
+        offset = Math.max(0, offset - PAGE_SIZE);
         void loadRooms();
     });
+    nextButton.addEventListener('click', () => {
+        offset += PAGE_SIZE;
+        void loadRooms();
+    });
+
 
     refreshButton.addEventListener('click', () => {
         void loadRooms();

@@ -41,6 +41,7 @@ from .serializers import (
     AvailableSlotsResponseSerializer,
     BookingCreateSerializer,
     BookingResponseSerializer,
+    BookingCancelSerializer,
     ErrorResponseSerializer,
     RoomQuerySerializer,
     AvailableSlotsQuerySerializer,
@@ -402,10 +403,18 @@ class BookingDetailAPIView(APIView):
     @extend_schema(
         summary="Скасувати бронювання",
         description=(
-            "Бронювання не видаляється: отримує статус cancelled, у журнал аудиту додається запис. "
+            "Бронювання не видаляється: отримує статус cancelled, у журнал аудиту додається запис "
+            "(за потреби з причиною скасування). "
             "Для заняття, що вже закінчилося, скасування недоступне (409)."
         ),
-        responses={204: None, 403: ErrorResponseSerializer, 404: ErrorResponseSerializer, 409: ErrorResponseSerializer},
+        request=BookingCancelSerializer,
+        responses={
+            204: None,
+            400: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
     )
     def delete(self, request, pk, format=None):
         booking = Booking.objects.select_related("lesson", "room").filter(pk=pk).first()
@@ -415,8 +424,11 @@ class BookingDetailAPIView(APIView):
         if not can_manage_lesson(request.user, booking.lesson):
             return forbidden_response("Викладач може скасовувати лише бронювання власних занять")
 
+        form = BookingCancelSerializer(data=request.data)
+        if not form.is_valid():
+            return Response(get_validation_error_response(form.errors), status=status.HTTP_400_BAD_REQUEST)
         try:
-            bookings.cancel_booking(booking, request.user)
+            bookings.cancel_booking(booking, request.user, form.validated_data["reason"])
         except bookings.LessonAlreadyPassedError as error:
             return conflict_response(str(error))
         return Response(status=status.HTTP_204_NO_CONTENT)

@@ -163,6 +163,16 @@ class BookingChangeRoomSerializer(serializers.Serializer):
     reason = serializers.CharField(required=False, allow_blank=True, default="", help_text="Причина зміни аудиторії")
 
 
+class BookingCancelSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=255,
+        help_text="Причина скасування; записується в журнал аудиту (FR-017)",
+    )
+
+
 class BookingResponseSerializer(BookingCreateSerializer):
     id = serializers.UUIDField(read_only=True)
     status = serializers.ChoiceField(choices=["active", "cancelled"], read_only=True)

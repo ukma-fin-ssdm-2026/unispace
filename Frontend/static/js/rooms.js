@@ -3,7 +3,7 @@
  * Показує корпус, місткість і обладнання аудиторії (FR-009): тип дошки, проєктор, комп'ютери.
  * Якщо обладнання немає, виводиться «Обладнання відсутнє», а не порожнє місце.
  * Використовує UniSpaceApi та el() із api.js; дані з API вставляються в DOM лише через textContent.
- * Диспетчер додає й редагує аудиторії (POST /rooms/, PATCH /rooms/{id}/, FR-008).
+ * Диспетчер додає, редагує і видаляє аудиторії (POST /rooms/, PATCH /rooms/{id}/, DELETE /rooms/{id}/ FR-008).
  *
  * Примітка щодо використання ШІ: скрипт згенеровано ШІ (Claude).
  */
@@ -48,6 +48,9 @@ document.addEventListener('unispace:user', (event) => {
     const fieldComputers = document.getElementById('room-computers');
     const fieldAvailable = document.getElementById('room-available');
     const saveButton = document.getElementById('btn-room-save');
+    const deleteModal = document.getElementById('delete-modal');
+    const deleteText = document.getElementById('delete-room');
+    const deleteConfirm = document.getElementById('btn-delete-confirm');
 
     const DEBOUNCE_MS = 300;
 
@@ -55,6 +58,7 @@ document.addEventListener('unispace:user', (event) => {
     let debounceTimer = null;
     let offset = 0;
     let editingRoom = null; // аудиторія у формі; null для нової
+    let roomToDelete = null;
 
     // --- Сповіщення ---
 
@@ -90,7 +94,13 @@ document.addEventListener('unispace:user', (event) => {
             el('span', { text: 'Редагувати' }),
         ]);
         editButton.addEventListener('click', () => openRoomForm(room));
-        return el('div', { className: 'room-actions' }, [editButton]);
+        const deleteButton = el('button', { className: 'btn btn-ghost-danger', attrs: { type: 'button' } }, [
+            el('i', { className: 'fa-solid fa-trash-can' }),
+            el('span', { text: 'Видалити' }),
+        ]);
+        deleteButton.addEventListener('click', () => openDelete(room));
+
+        return el('div', { className: 'room-actions' }, [editButton, deleteButton]);
     }
 
     function roomCard(room) {
@@ -222,6 +232,15 @@ document.addEventListener('unispace:user', (event) => {
         return null;
     }
 
+
+    function openDelete(room) {
+        roomToDelete = room;
+        deleteText.textContent =
+            `${roomLabel(room)}. Аудиторію, з якою повʼязані бронювання чи записи аудиту, видалити не вдасться.`;
+        setModal(deleteModal, true);
+    }
+
+
     // --- Запит ---
 
     async function loadRooms() {
@@ -296,7 +315,7 @@ document.addEventListener('unispace:user', (event) => {
     });
 
 
-        if (isDispatcher) {
+    if (isDispatcher) {
         addButton.hidden = false;
         addButton.addEventListener('click', () => openRoomForm());
         document.getElementById('btn-room-close').addEventListener('click', () => setModal(formModal, false));
@@ -325,6 +344,23 @@ document.addEventListener('unispace:user', (event) => {
                 showFormNotice(`Не вдалося зберегти: ${UniSpaceApi.describeError(error)}`);
             } finally {
                 saveButton.disabled = false;
+            }
+        });
+        document.getElementById('btn-delete-back').addEventListener('click', () => setModal(deleteModal, false));
+        deleteConfirm.addEventListener('click', async () => {
+            const room = roomToDelete;
+            deleteConfirm.disabled = true;
+            try {
+                await UniSpaceApi.del(`rooms/${room.id}/`);
+                setModal(deleteModal, false);
+                await loadRooms();
+                showNotice('success', `Аудиторію ${room.number} видалено.`);
+            } catch (error) {
+                // 409: з аудиторією повʼязані бронювання чи записи аудиту, текст приходить від бекенду
+                setModal(deleteModal, false);
+                showNotice('error', `Не вдалося видалити: ${UniSpaceApi.describeError(error)}`);
+            } finally {
+                deleteConfirm.disabled = false;
             }
         });
     }

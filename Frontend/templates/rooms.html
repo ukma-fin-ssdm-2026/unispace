@@ -96,6 +96,18 @@
                 </div>
             </form>
         </div>
+            <!-- Підтвердження видалення: DELETE /rooms/{id}/ (лише диспетчер) -->
+    <div id="delete-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+        <div class="modal-box">
+            <div style="font-size: 2.5rem; color: var(--color-danger); margin-bottom: 1rem;">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 id="delete-title">Видалити аудиторію?</h3>
+            <p id="delete-room" style="color: var(--text-muted); margin-bottom: 1.5rem;"></p>
+            <button id="btn-delete-back" type="button" class="modal-btn btn-grey">Ні, залишити</button>
+            <button id="btn-delete-confirm" type="button" class="modal-btn btn-danger">Так, видалити</button>
+        </div>
+    </div>
     </div>
 {% endblock %}
 

@@ -24,7 +24,7 @@ from django.utils import timezone
 
 from api.models import AcademicGroup, Booking, Conflict, Lesson, Room, User
 
-from . import conflicts
+from . import conflicts, notifications
 from .saz_parser import LECTURE
 
 logger = logging.getLogger(__name__)
@@ -230,11 +230,14 @@ def run_sync(content, semester_start: date, trigger=None):
         # Швидка відмова: журнал закриваємо як failed, деталі - лише в лог сервера, а виняток передаємо далі.
         logger.exception("Неочікувана помилка імпорту САЗ (SyncLog %s)", log.pk)
         _mark_failed(log, f"Неочікувана помилка імпорту: {type(error).__name__}")
+        _notify_failure(log)
         raise
     else:
         log.status = SyncLog.SyncStatus.SUCCESS
     log.finished_at = timezone.now()
     log.save(update_fields=["status", "error_message", "finished_at"])
+    if log.status == SyncLog.SyncStatus.FAILED:
+        _notify_failure(log)
     return log, result
 
 
@@ -248,3 +251,11 @@ def _mark_failed(log, message):
         type(log).objects.filter(pk=log.pk).update(**fields)
     except DatabaseError:
         logger.exception("Не вдалося позначити SyncLog %s як failed", log.pk)
+
+
+def _notify_failure(log):
+    """REL-002: диспетчери дізнаються про збій; помилка самого сповіщення не маскує результат синхронізації."""
+    try:
+        notifications.notify_dispatchers_sync_failed(log)
+    except DatabaseError:
+        logger.exception("Не вдалося сповістити диспетчерів про невдалу синхронізацію %s", log.pk)

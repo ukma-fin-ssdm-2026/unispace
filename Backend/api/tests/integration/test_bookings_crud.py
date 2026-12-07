@@ -506,3 +506,54 @@ def test_change_to_unavailable_room_returns_409(api_client, teacher, room, other
     assert response.json()["error"]["code"] == "CONFLICT"
     assert booking.room == room
     assert not AuditLog.objects.filter(booking=booking).exists()
+
+
+@pytest.mark.req("US-08", "US-04")
+def test_cancel_reason_is_written_to_audit_record(api_client, teacher, make_booking):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(
+        reverse("booking-detail", args=[booking.id]), {"reason": "Захворів викладач"}, format="json"
+    )
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert AuditLog.objects.get(booking=booking).reason == "Захворів викладач"
+
+
+@pytest.mark.req("US-08", "US-04")
+@pytest.mark.parametrize("payload", [None, {}, {"reason": ""}, {"reason": "   "}])
+def test_cancel_without_reason_stores_empty_reason(api_client, teacher, make_booking, payload):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]), payload, format="json")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert AuditLog.objects.get(booking=booking).reason == ""
+
+
+@pytest.mark.req("US-08", "USAB-001")
+@pytest.mark.parametrize("reason", ["х" * 256, ["не рядок"]])
+def test_cancel_with_invalid_reason_returns_400_and_keeps_booking(api_client, teacher, make_booking, reason):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]), {"reason": reason}, format="json")
+
+    booking.refresh_from_db()
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert booking.status == Booking.BookingStatus.ACTIVE
+    assert not AuditLog.objects.filter(booking=booking).exists()
+
+
+@pytest.mark.req("US-08", "US-04")
+def test_cancel_reason_boundary_255_chars_is_accepted(api_client, teacher, make_booking):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]), {"reason": "х" * 255}, format="json")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert len(AuditLog.objects.get(booking=booking).reason) == 255

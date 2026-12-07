@@ -62,7 +62,7 @@ def create_booking(lesson, room, user):
         raise BookingConflictError("Аудиторію одночасно бронюють інші користувачі; спробуйте ще раз") from e
 
 
-def cancel_booking(booking, user):
+def cancel_booking(booking, user, reason=""):
     """
     Скасовує бронювання та створює запис аудиту (FR-020, FR-017).
     Повторне скасування нічого не змінює. Для заняття, що вже закінчилося, скасування недоступне.
@@ -81,6 +81,7 @@ def cancel_booking(booking, user):
             user=user,
             action="cancelled",
             previous_room=booking.room,
+            reason=reason,
         )
     return booking
 

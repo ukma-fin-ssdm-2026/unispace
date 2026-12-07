@@ -202,8 +202,8 @@ paths:
     delete:
       operationId: v1_bookings_destroy
       description: 'Бронювання не видаляється: отримує статус cancelled, у журнал
-        аудиту додається запис. Для заняття, що вже закінчилося, скасування недоступне
-        (409).'
+        аудиту додається запис (за потреби з причиною скасування). Для заняття, що
+        вже закінчилося, скасування недоступне (409).'
       summary: Скасувати бронювання
       parameters:
       - in: path
@@ -220,6 +220,12 @@ paths:
       responses:
         '204':
           description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '403':
           content:
             application/json:
@@ -1798,7 +1804,7 @@ components:
           type: string
           readOnly: true
           description: room_changed - зміна аудиторії, conflict_detected - конфлікт
-            розкладу
+            розкладу, sync_failed - невдала синхронізація із САЗ (для диспетчера)
         message:
           type: string
           title: Текст сповіщення

@@ -100,7 +100,7 @@ const UniSpaceApi = (() => {
         get: (path) => request(path),
         post: (path, options = {}) => request(path, { ...options, method: 'POST' }),
         patch: (path, options = {}) => request(path, { ...options, method: 'PATCH' }),
-        del: (path) => request(path, { method: 'DELETE' }),
+        del: (path, json = null) => request(path, { method: 'DELETE', json }),
         logout: () => request('/auth/logout/', { method: 'POST', absolute: true }),
         describeError
     };

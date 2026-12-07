@@ -1520,6 +1520,19 @@ components:
       - available_slots
       - date
       - room_id
+    BlankEnum:
+      enum:
+      - ''
+    BoardTypeEnum:
+      enum:
+      - крейдяна
+      - маркерна
+      - інтерактивна
+      type: string
+      description: |-
+        * `крейдяна` - Крейдяна
+        * `маркерна` - Маркерна
+        * `інтерактивна` - Інтерактивна
     BookingChangeRoom:
       type: object
       properties:
@@ -1854,22 +1867,30 @@ components:
         building:
           type: string
           title: Корпус
+          description: Номер корпусу (від 1 до 9)
           maxLength: 20
         number:
           type: string
           title: Номер аудиторії
           description: Назва або номер аудиторії (напр., 4-230)
-          maxLength: 30
+          maxLength: 10
         capacity:
           type: integer
-          maximum: 2147483647
-          minimum: 1
+          maximum: 150
+          minimum: 8
           title: Місткість
-          description: Місткість (кількість посадкових місць)
+          description: Місткість (від 8 до 150 посадкових місць)
         board_type:
-          type: string
-          title: Тип дошки
-          maxLength: 50
+          default: ''
+          description: |-
+            Тип дошки (крейдяна, маркерна, інтерактивна або порожньо)
+
+            * `крейдяна` - Крейдяна
+            * `маркерна` - Маркерна
+            * `інтерактивна` - Інтерактивна
+          oneOf:
+          - $ref: '#/components/schemas/BoardTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         projector_working:
           type: boolean
           title: Справний проєктор
@@ -2009,22 +2030,30 @@ components:
         building:
           type: string
           title: Корпус
+          description: Номер корпусу (від 1 до 9)
           maxLength: 20
         number:
           type: string
           title: Номер аудиторії
           description: Назва або номер аудиторії (напр., 4-230)
-          maxLength: 30
+          maxLength: 10
         capacity:
           type: integer
-          maximum: 2147483647
-          minimum: 1
+          maximum: 150
+          minimum: 8
           title: Місткість
-          description: Місткість (кількість посадкових місць)
+          description: Місткість (від 8 до 150 посадкових місць)
         board_type:
-          type: string
-          title: Тип дошки
-          maxLength: 50
+          default: ''
+          description: |-
+            Тип дошки (крейдяна, маркерна, інтерактивна або порожньо)
+
+            * `крейдяна` - Крейдяна
+            * `маркерна` - Маркерна
+            * `інтерактивна` - Інтерактивна
+          oneOf:
+          - $ref: '#/components/schemas/BoardTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         projector_working:
           type: boolean
           title: Справний проєктор

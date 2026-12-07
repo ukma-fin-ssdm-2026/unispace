@@ -1,49 +1,262 @@
-/* Сторінка «Аудиторії». Панелі, кнопки, бейджі й форми - з pages.css.
+/* Сторінка «Аудиторії». Панелі, кнопки, бейджі й форми — з pages.css.
    Примітка щодо використання ШІ: стилі згенеровано ШІ (Claude) у стилі наявних сторінок. */
 
-.rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+/* --- Сітка та картки аудиторій --- */
+.rooms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
 
 .room-card {
-    background: var(--bg-surface); border: 1px solid rgba(226, 232, 240, .9);
-    border-radius: var(--radius-md); padding: 1rem 1.25rem; box-shadow: var(--shadow-sm);
-    display: flex; flex-direction: column; gap: .75rem; animation: fadeIn .3s ease;
+    background: var(--bg-surface);
+    border: 1px solid rgba(226, 232, 240, .9);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    animation: fadeIn .3s ease;
 }
-.room-card.is-unavailable { background: #f8fafc; opacity: .8; }
-.room-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
-.room-title { font-weight: 700; font-size: 1.1rem; color: var(--c-blue-800); }
-.room-building { color: var(--text-muted); font-size: .85rem; }
-.room-badges { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
 
-.room-equipment { display: flex; gap: .5rem; flex-wrap: wrap; }
-.room-equipment.is-empty { color: var(--text-muted); font-style: italic; font-size: .9rem; }
+.room-card.is-unavailable {
+    background: var(--c-blue-50);
+    opacity: .8;
+}
+
+.room-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: .75rem;
+}
+
+.room-title {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--c-blue-800);
+}
+
+.room-building {
+    color: var(--text-muted);
+    font-size: .85rem;
+}
+
+.room-badges {
+    display: flex;
+    gap: .4rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.room-equipment {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
+
+.room-equipment.is-empty {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: .9rem;
+}
+
 .equipment-chip {
-    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
-    border-radius: var(--radius-pill); background: var(--c-blue-50); color: var(--c-blue-800);
-    font-size: .85rem; font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--c-blue-50);
+    color: var(--c-blue-800);
+    font-size: .85rem;
+    font-weight: 600;
 }
 
 /* --- Фільтри --- */
 .rooms-filters {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 1rem; align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    align-items: flex-end;
 }
-.rooms-filters .field { margin-bottom: 0; }
-.filter-title { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .35rem; }
-.check-group { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: center; min-height: 44px; }
-.check { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; font-size: .9rem; cursor: pointer; }
-.check input { width: 18px; height: 18px; accent-color: var(--color-primary); }
-.filters-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 
-/* --- Сторінки --- */
-.pager { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
-.pager-label { color: var(--text-muted); font-size: .9rem; }
+.rooms-filters .field {
+    flex: 1 1 200px;
+    max-width: 280px;
+    margin-bottom: 0;
+}
+
+.filter-title {
+    display: block;
+    font-weight: 600;
+    font-size: .9rem;
+    margin-bottom: .35rem;
+}
+
+.check-group {
+    display: flex;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 44px;
+}
+
+.check {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 600;
+    font-size: .9rem;
+    cursor: pointer;
+}
+
+.check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-primary);
+}
+
+.filters-actions {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+/* --- Пагінація --- */
+.pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.pager-label {
+    color: var(--text-muted);
+    font-size: .9rem;
+}
 
 /* --- Дії диспетчера та форма --- */
-.page-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
-.room-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: auto; }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
-.form-checks { margin-bottom: .5rem; }
+.page-actions {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
 
+.room-actions {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin-top: auto;
+}
+
+.room-actions .btn {
+    padding: 6px 12px;
+    font-size: .85rem;
+    white-space: nowrap;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1rem;
+}
+
+.form-checks {
+    margin-bottom: .5rem;
+}
+
+/* --- Кастомний випадаючий список --- */
+.custom-select {
+    position: relative;
+}
+
+.custom-select__trigger {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(15, 23, 42, .15);
+    background: #fff;
+    font: inherit;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    cursor: pointer;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.custom-select__trigger:hover {
+    border-color: var(--c-blue-300);
+}
+
+.custom-select.is-open .custom-select__trigger,
+.custom-select__trigger:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(74, 119, 168, .18);
+}
+
+.custom-select__arrow {
+    font-size: .8rem;
+    color: var(--text-muted);
+    transition: transform .2s ease;
+}
+
+.custom-select.is-open .custom-select__arrow {
+    transform: rotate(180deg);
+}
+
+.custom-select__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    list-style: none;
+    background: var(--bg-surface);
+    border: 1px solid rgba(226, 232, 240, .95);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    padding: .35rem;
+    z-index: 20;
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+}
+
+.custom-select.is-open .custom-select__menu {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.custom-select__option {
+    padding: .55rem .8rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: .92rem;
+    color: var(--text-main);
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.custom-select__option:hover {
+    background: var(--c-blue-50);
+}
+
+.custom-select__option.is-selected {
+    background: var(--c-blue-100);
+    color: var(--c-blue-800);
+    font-weight: 600;
+}
+
+/* --- Адаптивність --- */
 @media (max-width: 720px) {
-    .form-grid { grid-template-columns: 1fr; }
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
 }

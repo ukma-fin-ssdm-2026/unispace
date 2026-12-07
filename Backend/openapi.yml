@@ -1,0 +1,2341 @@
+openapi: 3.0.3
+info:
+  title: UniSpace API
+  version: 1.0.0
+  description: API для системи керування аудиторним фондом UniSpace
+paths:
+  /api/v1/audit-logs/:
+    get:
+      operationId: v1_audit_logs_list
+      description: 'Диспетчер переглядає записи про перенесення й скасування бронювань:
+        час, автор, попередня та нова аудиторії, причина. Найновіші записи першими.
+        Тільки для читання: редагувати чи видаляти записи через API неможливо.'
+      summary: Історія змін бронювань (аудит-лог)
+      parameters:
+      - in: query
+        name: action
+        schema:
+          enum:
+          - room_changed
+          - cancelled
+          type: string
+          minLength: 1
+        description: |-
+          Тип дії: перенесення чи скасування
+
+          * `room_changed` - room_changed
+          * `cancelled` - cancelled
+      - in: query
+        name: booking_id
+        schema:
+          type: string
+          format: uuid
+        description: Лише записи цього бронювання
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Початок періоду (включно)
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Кінець періоду (включно)
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+        description: Кількість записів
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Зсув
+      - in: query
+        name: room_id
+        schema:
+          type: string
+          format: uuid
+        description: Записи, де аудиторія була попередньою або новою
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditLogEntry'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/me/:
+    get:
+      operationId: v1_auth_me_retrieve
+      summary: Поточний користувач
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+          description: ''
+  /api/v1/bookings/:
+    post:
+      operationId: v1_bookings_create
+      summary: Створити бронювання
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+            examples:
+              ПрикладВхіднихДанихДляБронювання:
+                value:
+                  room_id: 123e4567-e89b-12d3-a456-426614174000
+                  lesson_id: 987f6543-e21b-34c1-b567-112233445566
+                summary: Приклад вхідних даних для бронювання
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+              examples:
+                ПрикладВхіднихДанихДляБронювання:
+                  value:
+                    room_id: 123e4567-e89b-12d3-a456-426614174000
+                    lesson_id: 987f6543-e21b-34c1-b567-112233445566
+                  summary: Приклад вхідних даних для бронювання
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/bookings/{id}/:
+    get:
+      operationId: v1_bookings_retrieve
+      summary: Отримати бронювання
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+              examples:
+                ПрикладВхіднихДанихДляБронювання:
+                  value:
+                    room_id: 123e4567-e89b-12d3-a456-426614174000
+                    lesson_id: 987f6543-e21b-34c1-b567-112233445566
+                  summary: Приклад вхідних даних для бронювання
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    delete:
+      operationId: v1_bookings_destroy
+      description: 'Бронювання не видаляється: отримує статус cancelled, у журнал
+        аудиту додається запис (за потреби з причиною скасування). Для заняття, що
+        вже закінчилося, скасування недоступне (409).'
+      summary: Скасувати бронювання
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/bookings/{id}/alternatives/:
+    get:
+      operationId: v1_bookings_alternatives_retrieve
+      description: 'Аудиторії, вільні на час заняття: доступні, не менші за потрібну
+        місткість і без активних бронювань, що перетинаються з заняттям (FR-010).
+        Початковий пошук обмежено бажаним корпусом; якщо там варіантів немає, у відповіді
+        є повідомлення з пропозицією повторити запит з expand=true. Після розширення
+        спершу йде бажаний корпус, далі - найменша достатня місткість.'
+      summary: Підібрати вільні аудиторії для заміни
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+        description: Бажаний корпус; за замовчуванням - корпус поточної аудиторії
+      - in: query
+        name: expand
+        schema:
+          type: boolean
+          default: false
+        description: false - лише бажаний корпус (FR-010); true - розширити пошук
+          на інші корпуси
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: min_capacity
+        schema:
+          type: integer
+          minimum: 1
+        description: Мінімальна місткість; за замовчуванням - місткість поточної аудиторії
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomAlternativesResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/bookings/{id}/change/:
+    post:
+      operationId: v1_bookings_change_create
+      description: Переносить заняття в іншу аудиторію, пише запис в аудит і сповіщає
+        групу.
+      summary: Змінити аудиторію бронювання
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingChangeRoom'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookingChangeRoom'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookingChangeRoom'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+              examples:
+                ПрикладВхіднихДанихДляБронювання:
+                  value:
+                    room_id: 123e4567-e89b-12d3-a456-426614174000
+                    lesson_id: 987f6543-e21b-34c1-b567-112233445566
+                  summary: Приклад вхідних даних для бронювання
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/bookings/{id}/previous/:
+    get:
+      operationId: v1_bookings_previous_retrieve
+      description: 'Блок «Попередня пара» для заняття (FR-019): дисципліна, група
+        й ПІБ викладача заняття, яке було в тій самій аудиторії того ж дня безпосередньо
+        перед цим (скасовані бронювання не враховуються). Якщо такого заняття не було,
+        previous_lesson = null, а message містить «Попередньої пари не було».'
+      summary: Попередня пара в аудиторії
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviousLessonResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/conflicts/:
+    get:
+      operationId: v1_conflicts_retrieve
+      description: 'Звіт для диспетчера (US-09, FR-013): накладки, виявлені під час
+        імпорту розкладу, - аудиторія, час перетину, обидва заняття з групою й викладачем
+        і їхні поточні аудиторії. Найближчі першими. Якщо конфліктів немає, message
+        містить «Конфліктів не виявлено».'
+      summary: Конфлікти аудиторій після імпорту із САЗ
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+        description: Кількість записів
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Зсув
+      - in: query
+        name: status
+        schema:
+          enum:
+          - open
+          - resolved
+          - all
+          type: string
+          default: open
+          minLength: 1
+        description: |-
+          Невирішені (типово), вирішені або всі конфлікти
+
+          * `open` - open
+          * `resolved` - resolved
+          * `all` - all
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/conflicts/{id}/alternatives/:
+    get:
+      operationId: v1_conflicts_alternatives_retrieve
+      description: 'FR-014: вільні аудиторії для одного із занять конфлікту (lesson_id)
+        за тими самими правилами, що й FR-010: доступні, не менші за місткість аудиторії
+        конфлікту, без активних бронювань на час заняття. Саму аудиторію конфлікту
+        не пропонують - вона лишається другому заняттю. Початковий пошук - у корпусі
+        аудиторії конфлікту; expand=true розширює його на інші корпуси.'
+      summary: Підібрати аудиторію для розв'язання конфлікту
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+        description: Бажаний корпус; за замовчуванням - корпус поточної аудиторії
+      - in: query
+        name: expand
+        schema:
+          type: boolean
+          default: false
+        description: false - лише бажаний корпус (FR-010); true - розширити пошук
+          на інші корпуси
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: lesson_id
+        schema:
+          type: string
+          format: uuid
+        description: Заняття конфлікту, якому шукаємо іншу аудиторію
+        required: true
+      - in: query
+        name: min_capacity
+        schema:
+          type: integer
+          minimum: 1
+        description: Мінімальна місткість; за замовчуванням - місткість поточної аудиторії
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomAlternativesResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/conflicts/{id}/resolve/:
+    post:
+      operationId: v1_conflicts_resolve_create
+      description: 'FR-014: диспетчер призначає одному із занять конфлікту іншу аудиторію.
+        Друге заняття, яке через конфлікт лишилося без бронювання, отримує звільнену
+        аудиторію, а конфлікт стає вирішеним. Перед збереженням перевіряється, що
+        нові призначення не створюють накладок (інакше 409). Предмет, група й час
+        занять не змінюються; перенесення записується в аудит-лог.'
+      summary: Розв'язати конфлікт аудиторій
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConflictResolve'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConflictResolve'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConflictResolve'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conflict'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/disciplines/available/:
+    get:
+      operationId: v1_disciplines_available_list
+      summary: Пошук доступних дисциплін та їхніх груп
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AvailableDiscipline'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/groups/:
+    get:
+      operationId: v1_groups_list
+      description: Повертає перелік усіх академічних груп
+      summary: Список академічних груп
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AcademicGroup'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/health/:
+    get:
+      operationId: v1_health_retrieve
+      summary: Перевірка здоров'я сервісу
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+          description: ''
+  /api/v1/my-disciplines/:
+    get:
+      operationId: v1_my_disciplines_list
+      summary: Список обраних дисциплін студента
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentDiscipline'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: v1_my_disciplines_create
+      summary: Додати дисципліну до списку студента
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentDisciplineCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StudentDisciplineCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StudentDisciplineCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDiscipline'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/my-disciplines/{id}/:
+    patch:
+      operationId: v1_my_disciplines_partial_update
+      summary: Змінити групу для обраної дисципліни
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStudentDisciplineUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStudentDisciplineUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStudentDisciplineUpdate'
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDiscipline'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    delete:
+      operationId: v1_my_disciplines_destroy
+      summary: Видалити дисципліну зі списку студента
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/:
+    get:
+      operationId: v1_notifications_retrieve
+      description: 'Сповіщення поточного користувача (FR-015, FR-016): про зміну аудиторії
+        заняття його групи та про конфлікти розкладу його занять. Найновіші першими;
+        unread_count - кількість усіх непрочитаних.'
+      summary: Мої сповіщення
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+        description: Кількість сповіщень
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Зсув
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+          default: false
+        description: true - лише непрочитані
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/{id}/read/:
+    post:
+      operationId: v1_notifications_read_create
+      description: Повторний виклик нічого не змінює. Чуже або неіснуюче сповіщення
+        - 404.
+      summary: Позначити сповіщення прочитаним
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: v1_notifications_read_all_create
+      summary: Позначити всі мої сповіщення прочитаними
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationReadAllResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/rooms/:
+    get:
+      operationId: v1_rooms_list
+      summary: Отримати список аудиторій
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: string
+          minLength: 1
+        description: Корпус
+      - in: query
+        name: capacity
+        schema:
+          type: integer
+          minimum: 1
+        description: Мінімальна місткість
+      - in: query
+        name: has_computers
+        schema:
+          type: boolean
+          nullable: true
+        description: Лише аудиторії з комп'ютерами
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 20
+        description: Кількість записів
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Зсув
+      - in: query
+        name: projector_working
+        schema:
+          type: boolean
+          nullable: true
+        description: Лише аудиторії зі справним проєктором
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: v1_rooms_create
+      summary: Створити аудиторію
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RoomWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RoomWrite'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/rooms/{id}/:
+    get:
+      operationId: v1_rooms_retrieve
+      summary: Отримати аудиторію
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    patch:
+      operationId: v1_rooms_partial_update
+      summary: Оновити аудиторію
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRoomWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRoomWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRoomWrite'
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    delete:
+      operationId: v1_rooms_destroy
+      description: Аудиторію з бронюваннями, конфліктами чи записами аудиту видалити
+        не можна.
+      summary: Видалити аудиторію
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/rooms/available-slots/:
+    get:
+      operationId: v1_rooms_available_slots_retrieve
+      summary: Пошук вільних слотів
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: room_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailableSlotsResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/schedule/:
+    get:
+      operationId: v1_schedule_list
+      description: Студент бачить розклад своєї групи, викладач - власні заняття,
+        диспетчер - будь-які (з можливістю відфільтрувати за групою). Тільки для читання.
+      summary: Розклад занять
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Початок періоду (включно)
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Кінець періоду (включно)
+      - in: query
+        name: group_id
+        schema:
+          type: string
+          format: uuid
+        description: Група (лише для диспетчера)
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+        description: Кількість записів
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Зсув
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduleItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/sync/:
+    post:
+      operationId: v1_sync_create
+      description: 'Ручна синхронізація (FR-004, FR-005). САЗ показує розклад лише
+        після входу, тому диспетчер завантажує збережену HTML-сторінку попереднього
+        перегляду розкладу (multipart/form-data: file, semester_start). Кожна спроба
+        пишеться в журнал синхронізації; якщо сторінку не вдалося розібрати, статус
+        failed, а раніше імпортовані дані не змінюються (REL-002). Повторний імпорт
+        того самого розкладу не дублює даних.'
+      summary: Імпортувати розклад із САЗ
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SazImportRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/sync-logs/:
+    get:
+      operationId: v1_sync_logs_list
+      description: Повертає список логів імпорту розкладу із САЗ.
+      summary: Отримати історію синхронізацій
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SyncLog'
+          description: ''
+  /api/v1/users/me/bookings/:
+    get:
+      operationId: v1_users_me_bookings_list
+      summary: Бронювання поточного користувача
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 10
+      - in: query
+        name: next_cursor
+        schema:
+          type: string
+          minLength: 1
+        description: Пагінація за курсором
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingResponse'
+              examples:
+                ПрикладВхіднихДанихДляБронювання:
+                  value:
+                  - room_id: 123e4567-e89b-12d3-a456-426614174000
+                    lesson_id: 987f6543-e21b-34c1-b567-112233445566
+                  summary: Приклад вхідних даних для бронювання
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+components:
+  schemas:
+    AcademicGroup:
+      type: object
+      description: Академічна група для фільтрації розкладу диспетчером.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Назва групи
+          maxLength: 100
+      required:
+      - id
+      - name
+    AuditLogEntry:
+      type: object
+      description: 'Запис аудиту лише для читання: хто, коли, з якої аудиторії в яку
+        і чому (FR-017).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        booking_id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+          description: Назва дисципліни
+        action:
+          type: string
+          title: Дія
+          maxLength: 50
+        user:
+          allOf:
+          - $ref: '#/components/schemas/AuditLogUser'
+          readOnly: true
+          description: Автор дії
+        previous_room:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleRoom'
+          readOnly: true
+          nullable: true
+          description: Попередня аудиторія
+        new_room:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleRoom'
+          readOnly: true
+          nullable: true
+          description: Нова аудиторія; null для скасування бронювання
+        reason:
+          type: string
+          title: Причина
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Дата дії
+      required:
+      - action
+      - booking_id
+      - created_at
+      - id
+      - new_room
+      - previous_room
+      - subject
+      - user
+    AuditLogUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          title: Університетська електронна пошта
+          maxLength: 254
+        full_name:
+          type: string
+          title: Повне ім'я
+          maxLength: 255
+      required:
+      - email
+      - id
+    AvailableDiscipline:
+      type: object
+      properties:
+        subject:
+          type: string
+          description: Назва дисципліни
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademicGroup'
+          description: Доступні групи для цієї дисципліни
+      required:
+      - groups
+      - subject
+    AvailableSlotsResponse:
+      type: object
+      properties:
+        room_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        available_slots:
+          type: array
+          items:
+            type: string
+      required:
+      - available_slots
+      - date
+      - room_id
+    BlankEnum:
+      enum:
+      - ''
+    BoardTypeEnum:
+      enum:
+      - крейдяна
+      - маркерна
+      - інтерактивна
+      type: string
+      description: |-
+        * `крейдяна` - Крейдяна
+        * `маркерна` - Маркерна
+        * `інтерактивна` - Інтерактивна
+    BookingChangeRoom:
+      type: object
+      properties:
+        room_id:
+          type: string
+          format: uuid
+          description: ID нової аудиторії
+        reason:
+          type: string
+          default: ''
+          description: Причина зміни аудиторії
+      required:
+      - room_id
+    BookingCreate:
+      type: object
+      properties:
+        room_id:
+          type: string
+          format: uuid
+          description: ID аудиторії
+        lesson_id:
+          type: string
+          format: uuid
+          description: ID заняття
+      required:
+      - lesson_id
+      - room_id
+    BookingResponse:
+      type: object
+      properties:
+        room_id:
+          type: string
+          format: uuid
+          description: ID аудиторії
+        lesson_id:
+          type: string
+          format: uuid
+          description: ID заняття
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/BookingStatusEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          description: Назва дисципліни
+        start_time:
+          type: string
+          format: date-time
+          readOnly: true
+        end_time:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - end_time
+      - id
+      - lesson_id
+      - room_id
+      - start_time
+      - status
+      - title
+    BookingStatusEnum:
+      enum:
+      - active
+      - cancelled
+      type: string
+      description: |-
+        * `active` - active
+        * `cancelled` - cancelled
+    Conflict:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          description: open - невирішений, resolved - вирішений
+        room:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleRoom'
+          description: Аудиторія, у якій виникла накладка
+        overlap_start:
+          type: string
+          format: date-time
+          description: Початок перетину занять
+        overlap_end:
+          type: string
+          format: date-time
+          description: Кінець перетину занять
+        detected_at:
+          type: string
+          format: date-time
+          description: Коли конфлікт виявлено під час імпорту
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        first_lesson:
+          allOf:
+          - $ref: '#/components/schemas/ConflictLesson'
+          description: Заняття, що вже займало аудиторію
+        second_lesson:
+          allOf:
+          - $ref: '#/components/schemas/ConflictLesson'
+          description: Заняття, яке не вдалося забронювати
+      required:
+      - detected_at
+      - first_lesson
+      - id
+      - overlap_end
+      - overlap_start
+      - resolved_at
+      - room
+      - second_lesson
+      - status
+    ConflictLesson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID заняття
+        subject:
+          type: string
+          description: Назва дисципліни
+        group:
+          type: string
+          description: Академічна група
+        teacher:
+          type: string
+          nullable: true
+          description: ПІБ викладача
+        date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        booking_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Активне бронювання заняття; null, якщо його немає
+        room:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleRoom'
+          nullable: true
+          description: Поточна аудиторія заняття; null без бронювання
+      required:
+      - booking_id
+      - date
+      - end_time
+      - group
+      - id
+      - room
+      - start_time
+      - subject
+      - teacher
+    ConflictListResponse:
+      type: object
+      properties:
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conflict'
+        message:
+          type: string
+          nullable: true
+          description: «Конфліктів не виявлено», якщо список порожній
+      required:
+      - conflicts
+      - message
+    ConflictResolve:
+      type: object
+      properties:
+        lesson_id:
+          type: string
+          format: uuid
+          description: Заняття з конфлікту, якому призначається нова аудиторія
+        room_id:
+          type: string
+          format: uuid
+          description: Нова аудиторія для цього заняття
+        reason:
+          type: string
+          default: ''
+          description: Причина (для аудит-логу)
+      required:
+      - lesson_id
+      - room_id
+    CurrentUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          title: Університетська електронна пошта
+          maxLength: 254
+        full_name:
+          type: string
+          title: Повне ім'я
+          maxLength: 255
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Роль
+      required:
+      - email
+      - id
+    ErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+          description: Поле з помилкою
+        message:
+          type: string
+          description: Опис помилки
+        provided_value: {}
+      required:
+      - field
+      - message
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorSchema'
+      required:
+      - error
+    ErrorSchema:
+      type: object
+      properties:
+        code:
+          type: string
+          default: VALIDATION_ERROR
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+        request_id:
+          type: string
+          description: Ідентифікатор запиту; дублюється в заголовку X-Request-ID
+        documentation:
+          type: string
+          format: uri
+      required:
+      - documentation
+      - message
+      - request_id
+    HealthCheckResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        dependency:
+          type: string
+      required:
+      - status
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        type:
+          type: string
+          readOnly: true
+          description: room_changed - зміна аудиторії, conflict_detected - конфлікт
+            розкладу, sync_failed - невдала синхронізація із САЗ (для диспетчера)
+        message:
+          type: string
+          title: Текст сповіщення
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Дата створення
+        is_read:
+          type: boolean
+          title: Прочитано
+      required:
+      - created_at
+      - id
+      - message
+      - type
+    NotificationListResponse:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+          description: Сповіщення користувача, найновіші першими
+        unread_count:
+          type: integer
+          description: Скільки всього непрочитаних сповіщень
+      required:
+      - notifications
+      - unread_count
+    NotificationReadAllResponse:
+      type: object
+      properties:
+        updated:
+          type: integer
+          description: Скільки сповіщень позначено прочитаними
+        unread_count:
+          type: integer
+          description: Скільки непрочитаних лишилося (0)
+      required:
+      - unread_count
+      - updated
+    PatchedRoomWrite:
+      type: object
+      description: Вхідні дані для створення й редагування аудиторії диспетчером (FR-008).
+      properties:
+        building:
+          type: string
+          title: Корпус
+          description: Номер корпусу (від 1 до 9)
+          maxLength: 20
+        number:
+          type: string
+          title: Номер аудиторії
+          description: Назва або номер аудиторії (напр., 4-230)
+          maxLength: 10
+        capacity:
+          type: integer
+          maximum: 150
+          minimum: 8
+          title: Місткість
+          description: Місткість (від 8 до 150 посадкових місць)
+        board_type:
+          default: ''
+          description: |-
+            Тип дошки (крейдяна, маркерна, інтерактивна або порожньо)
+
+            * `крейдяна` - Крейдяна
+            * `маркерна` - Маркерна
+            * `інтерактивна` - Інтерактивна
+          oneOf:
+          - $ref: '#/components/schemas/BoardTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        projector_working:
+          type: boolean
+          title: Справний проєктор
+        has_computers:
+          type: boolean
+          title: Наявність комп'ютерів
+        is_available:
+          type: boolean
+          title: Доступна для використання
+    PatchedStudentDisciplineUpdate:
+      type: object
+      properties:
+        group_id:
+          type: string
+          format: uuid
+          description: ID нової групи
+    PreviousLesson:
+      type: object
+      properties:
+        subject:
+          type: string
+          description: Назва дисципліни
+        group:
+          type: string
+          description: Назва академічної групи
+        teacher:
+          type: string
+          description: ПІБ викладача попереднього заняття
+        start_time:
+          type: string
+          format: date-time
+          description: Початок попереднього заняття
+        end_time:
+          type: string
+          format: date-time
+          description: Завершення попереднього заняття
+      required:
+      - end_time
+      - group
+      - start_time
+      - subject
+      - teacher
+    PreviousLessonResponse:
+      type: object
+      properties:
+        previous_lesson:
+          allOf:
+          - $ref: '#/components/schemas/PreviousLesson'
+          nullable: true
+          description: Попереднє заняття в цій аудиторії того ж дня або null
+        message:
+          type: string
+          nullable: true
+          description: «Попередньої пари не було», якщо previous_lesson = null
+      required:
+      - message
+      - previous_lesson
+    RoleEnum:
+      enum:
+      - student
+      - teacher
+      - dispatcher
+      type: string
+      description: |-
+        * `student` - Студент
+        * `teacher` - Викладач
+        * `dispatcher` - Диспетчер
+    Room:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        building:
+          type: string
+          title: Корпус
+          maxLength: 20
+        number:
+          type: string
+          title: Номер аудиторії
+          description: Назва або номер аудиторії (напр., 4-230)
+          maxLength: 30
+        capacity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Місткість
+          description: Місткість (кількість посадкових місць)
+        board_type:
+          type: string
+          title: Тип дошки
+          maxLength: 50
+        has_computers:
+          type: boolean
+          title: Наявність комп'ютерів
+        projector_working:
+          type: boolean
+          title: Справний проєктор
+        is_available:
+          type: boolean
+          title: Доступна для використання
+      required:
+      - building
+      - capacity
+      - id
+      - number
+    RoomAlternativesResponse:
+      type: object
+      description: 'Результат підбору: аудиторії та повідомлення, якщо варіантів немає
+        (FR-010, US-10).'
+      properties:
+        building:
+          type: string
+          description: Корпус, з якого почали пошук
+        expanded:
+          type: boolean
+          description: Чи розширено пошук на інші корпуси
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Room'
+          description: 'Вільні аудиторії: спершу бажаний корпус, далі найменша місткість'
+        message:
+          type: string
+          nullable: true
+          description: Пояснення, якщо вільних аудиторій немає; інакше null
+      required:
+      - building
+      - expanded
+      - message
+      - rooms
+    RoomWrite:
+      type: object
+      description: Вхідні дані для створення й редагування аудиторії диспетчером (FR-008).
+      properties:
+        building:
+          type: string
+          title: Корпус
+          description: Номер корпусу (від 1 до 9)
+          maxLength: 20
+        number:
+          type: string
+          title: Номер аудиторії
+          description: Назва або номер аудиторії (напр., 4-230)
+          maxLength: 10
+        capacity:
+          type: integer
+          maximum: 150
+          minimum: 8
+          title: Місткість
+          description: Місткість (від 8 до 150 посадкових місць)
+        board_type:
+          default: ''
+          description: |-
+            Тип дошки (крейдяна, маркерна, інтерактивна або порожньо)
+
+            * `крейдяна` - Крейдяна
+            * `маркерна` - Маркерна
+            * `інтерактивна` - Інтерактивна
+          oneOf:
+          - $ref: '#/components/schemas/BoardTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        projector_working:
+          type: boolean
+          title: Справний проєктор
+        has_computers:
+          type: boolean
+          title: Наявність комп'ютерів
+        is_available:
+          type: boolean
+          title: Доступна для використання
+      required:
+      - building
+      - capacity
+      - number
+    SazImportRequest:
+      type: object
+      description: 'Ручний імпорт розкладу САЗ (FR-004, FR-005): збережена сторінка
+        САЗ або файл розкладу факультету (.docx).'
+      properties:
+        file:
+          type: string
+          format: uri
+          description: HTML-сторінка розкладу з my.ukma.edu.ua/schedule/preview/...
+            або файл розкладу Word .docx (до 5 МБ)
+        semester_start:
+          type: string
+          format: date
+          description: Будь-який день першого навчального тижня семестру
+      required:
+      - file
+      - semester_start
+    SazImportSummary:
+      type: object
+      properties:
+        lessons_created:
+          type: integer
+        lessons_updated:
+          type: integer
+        bookings_created:
+          type: integer
+        conflicts_created:
+          type: integer
+        teachers_created:
+          type: integer
+        online_lessons:
+          type: integer
+        warnings:
+          type: array
+          items:
+            type: string
+      required:
+      - bookings_created
+      - conflicts_created
+      - lessons_created
+      - lessons_updated
+      - online_lessons
+      - teachers_created
+      - warnings
+    ScheduleItem:
+      type: object
+      properties:
+        lesson_id:
+          type: string
+          format: uuid
+        booking_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Активне бронювання заняття (для зміни аудиторії чи скасування)
+            або null
+        subject:
+          type: string
+          description: Назва дисципліни
+        date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        group:
+          type: string
+          description: Назва академічної групи
+        teacher:
+          type: string
+          description: Імʼя викладача
+        room:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleRoom'
+          nullable: true
+          description: Призначена аудиторія або null
+        room_assigned:
+          type: boolean
+          description: false, якщо бронювання скасовано або його немає
+        room_changed:
+          type: boolean
+          description: 'Маркер «Змінено»: аудиторію змінено менш ніж за 24 години
+            до початку заняття'
+      required:
+      - booking_id
+      - date
+      - end_time
+      - group
+      - lesson_id
+      - room
+      - room_assigned
+      - room_changed
+      - start_time
+      - subject
+      - teacher
+    ScheduleRoom:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        building:
+          type: string
+          title: Корпус
+          maxLength: 20
+        number:
+          type: string
+          title: Номер аудиторії
+          maxLength: 30
+      required:
+      - building
+      - id
+      - number
+    StudentDiscipline:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        group:
+          allOf:
+          - $ref: '#/components/schemas/AcademicGroup'
+          readOnly: true
+        available_groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademicGroup'
+          readOnly: true
+      required:
+      - available_groups
+      - group
+      - id
+      - subject
+    StudentDisciplineCreate:
+      type: object
+      properties:
+        subject:
+          type: string
+          description: Назва дисципліни
+          maxLength: 255
+        group_id:
+          type: string
+          format: uuid
+          description: ID обраної групи
+      required:
+      - group_id
+      - subject
+    SyncLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          description: Час початку синхронізації
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Час завершення синхронізації
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SyncStatusEnum'
+          description: |-
+            Поточний статус синхронізації
+
+            * `in_progress` - in_progress
+            * `success` - success
+            * `failed` - failed
+        trigger:
+          allOf:
+          - $ref: '#/components/schemas/TriggerEnum'
+          description: |-
+            Джерело запуску (ручний диспетчером чи за розкладом)
+
+            * `manual` - manual
+            * `scheduled` - scheduled
+        error_message:
+          type: string
+          nullable: true
+          description: Текст помилки парсингу або мережі, якщо статус failed
+      required:
+      - id
+      - started_at
+      - status
+      - trigger
+    SyncResult:
+      type: object
+      description: Запис журналу синхронізації та підсумок імпорту (null, якщо імпорт
+        не вдався).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          description: Час початку синхронізації
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Час завершення синхронізації
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SyncStatusEnum'
+          description: |-
+            Поточний статус синхронізації
+
+            * `in_progress` - in_progress
+            * `success` - success
+            * `failed` - failed
+        trigger:
+          allOf:
+          - $ref: '#/components/schemas/TriggerEnum'
+          description: |-
+            Джерело запуску (ручний диспетчером чи за розкладом)
+
+            * `manual` - manual
+            * `scheduled` - scheduled
+        error_message:
+          type: string
+          nullable: true
+          description: Текст помилки парсингу або мережі, якщо статус failed
+        summary:
+          allOf:
+          - $ref: '#/components/schemas/SazImportSummary'
+          nullable: true
+      required:
+      - id
+      - started_at
+      - status
+      - summary
+      - trigger
+    SyncStatusEnum:
+      enum:
+      - in_progress
+      - success
+      - failed
+      type: string
+      description: |-
+        * `in_progress` - in_progress
+        * `success` - success
+        * `failed` - failed
+    TriggerEnum:
+      enum:
+      - manual
+      - scheduled
+      type: string
+      description: |-
+        * `manual` - manual
+        * `scheduled` - scheduled
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: api_sessionid

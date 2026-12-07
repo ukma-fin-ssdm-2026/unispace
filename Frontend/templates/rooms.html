@@ -6,6 +6,7 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+    <link rel="stylesheet" href="{% static 'css/rooms.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -28,4 +29,8 @@
             </div>
         </section>
     </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/rooms.js' %}"></script>
 {% endblock %}

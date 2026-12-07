@@ -19,10 +19,11 @@ import logging
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
+from django.contrib.auth.hashers import make_password
 from django.db import DatabaseError, IntegrityError, transaction
 from django.utils import timezone
 
-from api.models import AcademicGroup, Booking, Conflict, Lesson, Room, User
+from api.models import AcademicGroup, Booking, Conflict, Lesson, Room, SazTeacherLink, User
 
 from . import conflicts, notifications
 from .saz_parser import LECTURE
@@ -71,20 +72,24 @@ def _group(schedule, group_label):
 
 def _teacher(name, result, cache):
     """
-    Викладач за ПІБ із САЗ. Пошти в САЗ немає, тож нового викладача створено з тимчасовою адресою
-    @saz.invalid; зв'язати його з входом через Microsoft має диспетчер (відкрите питання data-model.md).
+    Викладач за стабільною тимчасовою адресою САЗ та явним зіставленням із Microsoft.
+    Примітка щодо використання ШІ: зіставлення уточнено за допомогою ChatGPT.
     """
     if name in cache:
         return cache[name]
-    teacher = User.objects.filter(role=User.RoleChoices.TEACHER, full_name=name).first()
-    if teacher is None:
-        teacher = User(
-            email=f"saz-teacher-{_digest(name)}@{PLACEHOLDER_EMAIL_DOMAIN}",
-            full_name=name,
-            role=User.RoleChoices.TEACHER,
-        )
-        teacher.set_unusable_password()
-        teacher.save()
+    placeholder, created = User.objects.get_or_create(
+        email=f"saz-teacher-{_digest(name)}@{PLACEHOLDER_EMAIL_DOMAIN}",
+        defaults={"full_name": name, "role": User.RoleChoices.TEACHER, "password": make_password(None)},
+    )
+    # Увесь import_schedule вже працює всередині transaction.atomic().
+    placeholder = User.objects.select_for_update().get(pk=placeholder.pk)
+    if placeholder.role != User.RoleChoices.TEACHER or placeholder.external_identity_id:
+        raise ValueError("Тимчасовий запис викладача САЗ має некоректну роль або прив'язку Microsoft")
+    link = SazTeacherLink.objects.select_related("teacher").filter(placeholder=placeholder).first()
+    teacher = link.teacher if link else placeholder
+    if link and (not teacher.is_active or teacher.role != User.RoleChoices.TEACHER):
+        raise ValueError("Зіставлений викладач САЗ неактивний або більше не має ролі викладача")
+    if created:
         result.teachers_created += 1
     cache[name] = teacher
     return teacher

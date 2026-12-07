@@ -9,6 +9,48 @@ document.addEventListener('unispace:user', (event) => {
     const listBox = document.getElementById('conflicts');
     const pageNotice = document.getElementById('page-notice');
     const statusFilter = document.getElementById('status-filter');
+    const statusSelect = document.getElementById('status-filter-select');
+    const statusTrigger = document.getElementById('status-filter-trigger');
+    const statusLabel = statusSelect.querySelector('.custom-select__label');
+    const statusOptions = statusSelect.querySelectorAll('.custom-select__option');
+
+    function closeStatusSelect() {
+        statusSelect.classList.remove('is-open');
+        statusTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function setStatusFilter(value) {
+        statusFilter.value = value;
+        const matched = [...statusOptions].find((opt) => opt.dataset.value === value) || statusOptions[0];
+        statusLabel.textContent = matched.textContent;
+        statusOptions.forEach((opt) => opt.classList.toggle('is-selected', opt === matched));
+    }
+
+    statusTrigger.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const isOpen = statusSelect.classList.toggle('is-open');
+        statusTrigger.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    statusOptions.forEach((option) => {
+        option.addEventListener('click', () => {
+            if (statusFilter.value !== option.dataset.value) {
+                setStatusFilter(option.dataset.value);
+                void loadConflicts();
+            }
+            closeStatusSelect();
+        });
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!statusSelect.contains(event.target)) closeStatusSelect();
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeStatusSelect();
+    });
+
+    document.getElementById('btn-refresh').addEventListener('click', () => void loadConflicts());
 
     if (event.detail.role !== 'dispatcher') {
         document.getElementById('conflict-toolbar').hidden = true;
@@ -272,9 +314,6 @@ document.addEventListener('unispace:user', (event) => {
             if (error.status === 409) void loadAlternatives(false); // аудиторію щойно зайняли - оновлюємо список
         }
     });
-
-    statusFilter.addEventListener('change', () => void loadConflicts());
-    document.getElementById('btn-refresh').addEventListener('click', () => void loadConflicts());
 
     void loadConflicts();
 });

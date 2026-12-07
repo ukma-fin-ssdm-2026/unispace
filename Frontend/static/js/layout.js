@@ -1,3 +1,32 @@
+function initModal(modalId, triggerSelector, closeBtnId) {
+    const modal = document.getElementById(modalId);
+    if (!modal) return;
+
+    const setOpen = (show) => modal.classList.toggle('active', show);
+
+    document.querySelectorAll(triggerSelector).forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            setOpen(true);
+        });
+    });
+
+    const closeBtn = document.getElementById(closeBtnId);
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => setOpen(false));
+    }
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) setOpen(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+            setOpen(false);
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', async function () {
     const isLoginPage = window.location.pathname.includes('/login/');
 
@@ -11,41 +40,18 @@ document.addEventListener('DOMContentLoaded', async function () {
                 userNameElement.textContent = userData.full_name || userData.email;
             }
 
-            // --- ВАШІ РОЛІ ТА КЛАСИ (працюють надійтно) ---
-            if (userData.role === 'student') {
-                document.querySelectorAll('.js-student-only').forEach(el => {
-                    el.style.display = 'flex';
-                });
-            }
-
-            if (userData.role === 'teacher' || userData.role === 'dispatcher') {
-                document.querySelectorAll('.js-teacher-dispatcher-only').forEach(el => {
-                    el.style.display = 'flex';
-                });
-            }
-
-            if (userData.role === 'dispatcher') {
-                const adminHeading = document.querySelector('.js-admin-heading');
-                if (adminHeading) adminHeading.style.display = 'block';
-
-                document.querySelectorAll('.js-dispatcher-only').forEach(el => {
-                    el.style.display = 'flex';
-                });
-            }
-
-            // Додатково підтримуємо data-roles з main (якщо десь використовуються)
+            // Відображення пунктів меню відповідно до ролі
             document.querySelectorAll('[data-roles]').forEach((item) => {
                 if (userData.role) {
                     item.hidden = !item.dataset.roles.split(' ').includes(userData.role);
                 }
             });
 
-            // Повідомляємо інші скрипти про завантаження користувача (з main)
+            // Повідомляємо інші скрипти про завантаження користувача
             document.dispatchEvent(new CustomEvent('unispace:user', { detail: userData }));
-
         } catch (error) {
             // 403 або помилка мережі — на сторінку входу
-            console.error("Не вдалося перевірити авторизацію:", error);
+            console.error('Не вдалося перевірити авторизацію:', error);
             window.location.href = '/login/';
             return;
         }
@@ -57,50 +63,28 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     if (sidebarToggleBtn && sidebar) {
         sidebarToggleBtn.addEventListener('click', () => {
-            sidebar.classList.toggle('collapsed');
+            const isCollapsed = sidebar.classList.toggle('collapsed');
             const icon = sidebarToggleBtn.querySelector('i');
-            if (sidebar.classList.contains('collapsed')) {
-                icon.classList.remove('fa-chevron-left');
-                icon.classList.add('fa-chevron-right');
-            } else {
-                icon.classList.remove('fa-chevron-right');
-                icon.classList.add('fa-chevron-left');
+            if (icon) {
+                icon.classList.toggle('fa-chevron-right', isCollapsed);
+                icon.classList.toggle('fa-chevron-left', !isCollapsed);
             }
         });
     }
 
-    // 3. ЛОГІКА МОДАЛЬНОГО ВІКНА ТА СПРАВЖНЬОГО ВИХОДУ
-    const modalOverlay = document.getElementById('global-logout-modal');
-    const btnLogoutTriggers = document.querySelectorAll('.js-logout-trigger');
-    const btnCancel = document.getElementById('btn-global-cancel');
+    // 3. МОДАЛЬНІ ВІКНА (ВИХІД ТА ПІДТРИМКА)
+    initModal('global-logout-modal', '.js-logout-trigger', 'btn-global-cancel');
+    initModal('global-support-modal', '.js-support-trigger', 'btn-support-close');
+
     const btnConfirm = document.getElementById('btn-global-confirm');
-
-    function toggleModal(show) {
-        if (modalOverlay) {
-            show ? modalOverlay.classList.add('active') : modalOverlay.classList.remove('active');
-        }
-    }
-
-    btnLogoutTriggers.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            toggleModal(true);
-        });
-    });
-
-    if (btnCancel) {
-        btnCancel.addEventListener('click', () => toggleModal(false));
-    }
-
     if (btnConfirm) {
-        // Запит на вихід до бекенду з урахуванням динамічного URL
         btnConfirm.addEventListener('click', async () => {
             try {
                 await UniSpaceApi.logout();
             } catch (error) {
-                console.error("Помилка при виході:", error);
+                console.error('Помилка при виході:', error);
             }
-            window.location.href = "/login/";
+            window.location.href = '/login/';
         });
     }
 });

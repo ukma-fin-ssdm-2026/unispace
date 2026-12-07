@@ -4,8 +4,8 @@
 {% block title %}Dashboard - UniSpace{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/home.css' %}">
     <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -24,51 +24,87 @@
                 <a href="{% url 'schedule' %}" class="btn-primary-pill">
                     <i class="fa-solid fa-calendar-check"></i> Розклад занять
                 </a>
-                <a href="#" class="btn-secondary-pill">
+                <a href="{% url 'rooms' %}" class="btn-secondary-pill" data-roles="teacher dispatcher" hidden>
                     <i class="fa-solid fa-magnifying-glass"></i> Знайти аудиторію
                 </a>
             </div>
         </div>
     {% else %}
-        <!-- Справжня головна сторінка (Дашборд) -->
+        <!-- Дашборд -->
         <div class="dashboard-container">
-            <!-- Оновлений заголовок -->
-            <div class="dashboard-header">
-                <p id="dashboard-greeting" class="dashboard-greeting">Завантаження профілю...</p>
+            <!-- Коротке зведення з інтегрованою датою -->
+            <div id="student-summary-banner" class="summary-strip" hidden>
+                <div class="summary-card">
+                    <div class="summary-card-icon">
+                        <i class="fa-regular fa-clock"></i>
+                    </div>
+                    <div class="summary-card-content">
+                        <div id="dashboard-date" class="summary-card-label">Сьогодні</div>
+                        <div id="summary-today-count" class="summary-card-value">...</div>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-card-icon summary-card-icon--soft">
+                        <i class="fa-regular fa-calendar-days"></i>
+                    </div>
+                    <div class="summary-card-content">
+                        <div class="summary-card-label">До кінця тижня</div>
+                        <div id="summary-week-count" class="summary-card-value">...</div>
+                    </div>
+                </div>
             </div>
 
             <div class="dashboard-grid">
-
-                <!-- Головна колонка: Розклад -->
-                <div>
-
-                    <div id="student-summary-banner" class="info-banner" hidden>
-                        <i class="fa-solid fa-circle-info"></i>
-                        <div>
-                            <span id="summary-lessons-count" style="font-weight: 600;">...</span>
-                            <span class="sync-text">Останнє оновлення із САЗ: <strong id="summary-sync-time">...</strong></span>
+                <!-- Головна колонка: Найближчі заняття -->
+                <section class="panel dashboard-lessons-panel">
+                    <div class="panel-header">
+                        <div class="panel-title-group">
+                            <h2 class="panel-title">
+                                <i class="fa-regular fa-calendar-days"></i> Найближчі заняття
+                            </h2>
+                            <span id="lessons-period-badge" class="period-badge" hidden></span>
                         </div>
+                        <a href="{% url 'schedule' %}" class="panel-link">
+                            Весь розклад <i class="fa-solid fa-arrow-right"></i>
+                        </a>
                     </div>
 
-                    <section class="panel">
-                        <h2 class="panel-title"><i class="fa-regular fa-calendar-days"></i> Ваші найближчі заняття</h2>
-                        <div id="dashboard-lessons">
-                            <div class="state-message"><i class="fa-solid fa-spinner fa-spin"></i> Отримання розкладу...</div>
+                    <div id="dashboard-lessons">
+                        <div class="state-message">
+                            <i class="fa-solid fa-spinner fa-spin"></i> Отримання розкладу...
                         </div>
-                    </section>
-                </div>
+                    </div>
+                </section>
 
                 <!-- Бічна колонка: Швидкі дії -->
-                <div>
-                    <section class="panel">
-                        <h2 class="panel-title"><i class="fa-solid fa-bolt"></i> Швидкі дії</h2>
-                        <div id="quick-actions" class="quick-actions-list" data-saz-import-url="{% url 'saz-import' %}">
-                            <!-- Кнопки генеруватимуться через JS залежно від ролі -->
-                        </div>
-                    </section>
-                </div>
-
+                <aside class="panel dashboard-actions-panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">
+                            <i class="fa-solid fa-bolt"></i> Швидкі дії
+                        </h2>
+                    </div>
+                   <div id="quick-actions"
+                        class="quick-actions-list"
+                        data-saz-import-url="{% url 'saz-import' %}"
+                        data-rooms-url="{% url 'rooms' %}">
+                       <!-- Кнопки генеруються через JS залежно від ролі -->
+                   </div>
+                </aside>
             </div>
+            <!-- Нижній блок: Розклад дзвінків -->
+            <section class="panel dashboard-bells-panel">
+                <div class="panel-header">
+                    <div class="panel-title-group">
+                        <h2 class="panel-title">
+                            <i class="fa-regular fa-bell"></i> Розклад дзвінків
+                        </h2>
+                        <span id="bells-status-badge" class="period-badge" hidden></span>
+                    </div>
+                    <span class="bells-duration-hint">Тривалість пари — 80 хв</span>
+                </div>
+                <div id="bells-grid" class="bells-grid"></div>
+            </section>
         </div>
     {% endif %}
 {% endblock %}

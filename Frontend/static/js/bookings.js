@@ -1,7 +1,7 @@
 /*
  * «Мої бронювання»: найближчі заняття викладача (диспетчер бачить усі) з GET /schedule/,
  * підбір іншої аудиторії (GET /bookings/{id}/alternatives/, FR-010: спершу свій корпус, потім розширення),
- * перенесення (POST /bookings/{id}/change/) і скасування (DELETE /bookings/{id}/).
+ * перенесення (POST /bookings/{id}/change/) і скасування (DELETE /bookings/{id}/)(приймає необов'язкову reason).
  *
  * Примітка щодо використання ШІ: скрипт згенеровано ШІ (Claude).
  */
@@ -26,6 +26,7 @@ document.addEventListener('unispace:user', (event) => {
 
     const cancelModal = document.getElementById('cancel-modal');
     const confirmCancel = document.getElementById('btn-cancel-confirm');
+    const cancelReason = document.getElementById('cancel-reason');
 
     let current = null; // заняття, з яким працює відкрите вікно
     let selectedRoomId = null;
@@ -45,6 +46,11 @@ document.addEventListener('unispace:user', (event) => {
 
     function roomLabel(room) {
         return room ? `${room.number} (корпус ${room.building})` : 'без аудиторії';
+    }
+
+    /** Заняття вже закінчилося: скасування недоступне (FR-020; остаточну перевірку робить бекенд). */
+    function lessonEnded(item) {
+        return new Date(`${item.date}T${item.end_time}`) <= new Date();
     }
 
     function shortTime(value) {
@@ -74,11 +80,14 @@ document.addEventListener('unispace:user', (event) => {
                 el('i', { className: 'fa-solid fa-right-left' }), el('span', { text: 'Інша аудиторія' }),
             ]);
             changeButton.addEventListener('click', () => openChange(item));
-            const cancelButton = el('button', { className: 'btn btn-ghost-danger' }, [
-                el('i', { className: 'fa-solid fa-xmark' }), el('span', { text: 'Скасувати' }),
-            ]);
-            cancelButton.addEventListener('click', () => openCancel(item));
-            actions.append(changeButton, cancelButton);
+            actions.append(changeButton);
+            if (!lessonEnded(item)) {
+                const cancelButton = el('button', { className: 'btn btn-ghost-danger' }, [
+                    el('i', { className: 'fa-solid fa-xmark' }), el('span', { text: 'Скасувати' }),
+                ]);
+                cancelButton.addEventListener('click', () => openCancel(item));
+                actions.append(cancelButton);
+            }
         }
 
         return el('div', { className: 'lesson-card' }, [
@@ -220,6 +229,7 @@ document.addEventListener('unispace:user', (event) => {
         const subjectLabel = formatSubjectName(item.subject);
         document.getElementById('cancel-lesson').textContent =
             `${subjectLabel}, ${item.date} о ${shortTime(item.start_time)} (${roomLabel(item.room)}). Аудиторія звільниться.`;
+        cancelReason.value = '';
         setModal(cancelModal, true);
     }
 
@@ -227,7 +237,8 @@ document.addEventListener('unispace:user', (event) => {
     confirmCancel.addEventListener('click', async () => {
         confirmCancel.disabled = true;
         try {
-            await UniSpaceApi.del(`bookings/${current.booking_id}/`);
+            const reason = cancelReason.value.trim();
+            await UniSpaceApi.del(`bookings/${current.booking_id}/`, reason ? { reason } : null);
             setModal(cancelModal, false);
             const subjectLabel = formatSubjectName(current.subject);
             showNotice(pageNotice, 'success', `Бронювання «${subjectLabel}» скасовано.`);

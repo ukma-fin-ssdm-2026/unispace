@@ -6,6 +6,7 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+    <link rel="stylesheet" href="{% static 'css/audit_log.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -14,20 +15,40 @@
             <h1>Журнал аудиту</h1>
             <p class="page-subtitle">Історія перенесень і скасувань бронювань: хто, коли, з якої аудиторії в яку і чому. Записи лише для читання.</p>
         </div>
-        <button id="btn-refresh" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Оновити</button>
+        <button id="btn-refresh" type="button" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Оновити</button>
     </div>
 
     <div id="access-notice" hidden></div>
 
     <section class="panel" id="audit-panel">
-        <form id="audit-filters" class="filters" novalidate>
+        <div id="audit-filters" class="filters">
             <div class="field">
-                <label for="filter-action">Дія</label>
-                <select id="filter-action" name="action">
-                    <option value="">Усі дії</option>
-                    <option value="room_changed">Перенесення</option>
-                    <option value="cancelled">Скасування</option>
-                </select>
+                <label for="filter-action-trigger">Дія</label>
+                <div class="action-dropdown" id="filter-action-dropdown">
+                    <select id="filter-action" name="action" class="sr-only" tabindex="-1" aria-hidden="true" aria-label="Дія">
+                        <option value="">Усі дії</option>
+                        <option value="room_changed">Перенесення</option>
+                        <option value="cancelled">Скасування</option>
+                    </select>
+                    <button
+                        type="button"
+                        id="filter-action-trigger"
+                        class="action-dropdown-trigger"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-controls="filter-action-menu"
+                    >
+                        <span class="action-dropdown-value">Усі дії</span>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div
+                        id="filter-action-menu"
+                        class="action-dropdown-menu"
+                        role="listbox"
+                        aria-labelledby="filter-action-trigger"
+                        hidden
+                    ></div>
+                </div>
             </div>
             <div class="field">
                 <label for="filter-date-from">Від (включно)</label>
@@ -38,10 +59,9 @@
                 <input id="filter-date-to" name="date_to" type="date">
             </div>
             <div class="filters-actions">
-                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Застосувати</button>
                 <button type="button" id="btn-reset" class="btn btn-outline">Скинути</button>
             </div>
-        </form>
+        </div>
     </section>
 
     <section class="panel" id="audit-results-panel">
@@ -50,9 +70,9 @@
             <div class="state-message"><i class="fa-solid fa-spinner fa-spin"></i>Завантаження журналу…</div>
         </div>
         <div class="pager" id="audit-pager" hidden>
-            <button id="btn-prev" class="btn btn-outline"><i class="fa-solid fa-chevron-left"></i> Попередні</button>
+            <button id="btn-prev" type="button" class="btn btn-outline"><i class="fa-solid fa-chevron-left"></i> Попередні</button>
             <span id="pager-label" class="pager-label"></span>
-            <button id="btn-next" class="btn btn-outline">Наступні <i class="fa-solid fa-chevron-right"></i></button>
+            <button id="btn-next" type="button" class="btn btn-outline">Наступні <i class="fa-solid fa-chevron-right"></i></button>
         </div>
     </section>
 {% endblock %}

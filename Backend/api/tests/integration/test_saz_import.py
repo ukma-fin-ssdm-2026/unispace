@@ -384,3 +384,64 @@ def test_concurrent_saz_imports_do_not_duplicate_lessons_or_bookings(transaction
     assert Lesson.objects.count() == 13
     assert Lesson.objects.values("source_key").distinct().count() == 13
     assert Booking.objects.filter(status=Booking.BookingStatus.ACTIVE).count() == 7
+
+
+@pytest.mark.req("REL-002")
+def test_failed_sync_notifies_every_active_dispatcher_with_reason(dispatcher):
+    second = User.objects.create(email="dispatcher2@ukma.edu.ua", full_name="Другий Диспетчер", role="dispatcher")
+    User.objects.create(email="gone@ukma.edu.ua", full_name="Звільнений", role="dispatcher", is_active=False)
+
+    run_sync("<html><body>Сторінка входу</body></html>", SEMESTER_START)
+
+    notifications = Notification.objects.filter(type="sync_failed")
+    assert set(notifications.values_list("user__email", flat=True)) == {dispatcher.email, second.email}
+    assert "Таблицю розкладу САЗ не знайдено" in notifications.first().message
+    assert "Раніше імпортовані дані збережено" in notifications.first().message
+
+
+@pytest.mark.req("REL-002")
+def test_failed_sync_does_not_notify_teachers_or_students(dispatcher, teacher, student):
+    run_sync("<html><body>Сторінка входу</body></html>", SEMESTER_START)
+
+    assert not Notification.objects.filter(user__in=[teacher, student]).exists()
+
+
+@pytest.mark.req("REL-002")
+def test_successful_sync_does_not_create_failure_notification(dispatcher, saz_rooms):
+    log, _ = run_sync(HTML, SEMESTER_START)
+
+    assert log.status == SyncLog.SyncStatus.SUCCESS
+    assert not Notification.objects.filter(type="sync_failed").exists()
+
+
+@pytest.mark.req("REL-002")
+def test_unexpected_sync_error_still_notifies_dispatchers(dispatcher):
+    with patch("api.services.saz_import.import_schedule", side_effect=RuntimeError("boom")):
+        with pytest.raises(RuntimeError):
+            run_sync(HTML, SEMESTER_START)
+
+    message = Notification.objects.get(user=dispatcher, type="sync_failed").message
+    assert "RuntimeError" in message
+    assert "boom" not in message  # деталі лишаються лише в журналі сервера
+
+
+@pytest.mark.req("REL-002")
+def test_failure_to_notify_does_not_hide_failed_sync_result(dispatcher):
+    with patch(
+        "api.services.saz_import.notifications.notify_dispatchers_sync_failed", side_effect=DatabaseError("db down")
+    ):
+        log, result = run_sync("<html>не розклад</html>", SEMESTER_START)
+
+    assert result is None
+    assert log.status == SyncLog.SyncStatus.FAILED
+
+
+@pytest.mark.req("REL-002")
+def test_dispatcher_sees_sync_failure_in_notifications_api(api_client, dispatcher):
+    api_client.force_authenticate(user=dispatcher)
+    upload(api_client, content="<html>не розклад</html>", semester_start="2026-09-01")
+
+    response = api_client.get(reverse("notification-list"))
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["notifications"][0]["type"] == "sync_failed"

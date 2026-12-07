@@ -24,6 +24,15 @@ class BookingConflictError(Exception):
     """Помилка бази даних через конфлікт (наприклад, накладка часу)."""
 
 
+class LessonAlreadyPassedError(Exception):
+    """Заняття вже завершилося: його бронювання скасувати не можна (FR-020)."""
+
+
+def _now():
+    # Окрема функція, щоб тести могли «переставити годинник» без підміни django.utils.timezone.
+    return timezone.now()
+
+
 # PostgreSQL при одночасних вставках, що перевіряють ExclusionConstraint, може не встигнути вирішити, хто
 # перший, і перериває одну з транзакцій як deadlock (40P01) або serialization failure (40001).
 # Для клієнта це той самий конфлікт за аудиторію, тож відповідаємо 409, а не 500 (REL-001).
@@ -53,18 +62,27 @@ def create_booking(lesson, room, user):
         raise BookingConflictError("Аудиторію одночасно бронюють інші користувачі; спробуйте ще раз") from e
 
 
-def cancel_booking(booking, user):
-    """Скасовує бронювання та створює запис аудиту."""
-    if booking.status == Booking.BookingStatus.ACTIVE:
-        with transaction.atomic():
-            booking.status = Booking.BookingStatus.CANCELLED
-            booking.save(update_fields=["status", "updated_at"])
-            AuditLog.objects.create(
-                booking=booking,
-                user=user,
-                action="cancelled",
-                previous_room=booking.room,
-            )
+def cancel_booking(booking, user, reason=""):
+    """
+    Скасовує бронювання та створює запис аудиту (FR-020, FR-017).
+    Повторне скасування нічого не змінює. Для заняття, що вже закінчилося, скасування недоступне.
+    """
+    if booking.status != Booking.BookingStatus.ACTIVE:
+        return booking
+
+    if booking.end_time <= _now():
+        raise LessonAlreadyPassedError("Заняття вже минуло: скасувати бронювання неможливо")
+
+    with transaction.atomic():
+        booking.status = Booking.BookingStatus.CANCELLED
+        booking.save(update_fields=["status", "updated_at"])
+        AuditLog.objects.create(
+            booking=booking,
+            user=user,
+            action="cancelled",
+            previous_room=booking.room,
+            reason=reason,
+        )
     return booking
 
 

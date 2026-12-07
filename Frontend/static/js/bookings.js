@@ -88,6 +88,7 @@ document.addEventListener('unispace:user', (event) => {
                 cancelButton.addEventListener('click', () => openCancel(item));
                 actions.append(cancelButton);
             }
+        }
 
         return el('div', { className: 'lesson-card' }, [
             el('div', { className: 'lesson-time', text: `${shortTime(item.start_time)}–${shortTime(item.end_time)}` }),
@@ -254,4 +255,4 @@ document.addEventListener('unispace:user', (event) => {
         void loadLessons();
     });
     void loadLessons();
-}});
+});

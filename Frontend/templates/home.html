@@ -24,7 +24,7 @@
                 <a href="{% url 'schedule' %}" class="btn-primary-pill">
                     <i class="fa-solid fa-calendar-check"></i> Розклад занять
                 </a>
-                <a href="#" class="btn-secondary-pill">
+                <a href="{% url 'rooms' %}" class="btn-secondary-pill" data-roles="teacher dispatcher" hidden>
                     <i class="fa-solid fa-magnifying-glass"></i> Знайти аудиторію
                 </a>
             </div>
@@ -84,9 +84,12 @@
                             <i class="fa-solid fa-bolt"></i> Швидкі дії
                         </h2>
                     </div>
-                    <div id="quick-actions" class="quick-actions-list" data-saz-import-url="{% url 'saz-import' %}">
-                        <!-- Кнопки генеруються через JS залежно від ролі -->
-                    </div>
+                   <div id="quick-actions"
+                        class="quick-actions-list"
+                        data-saz-import-url="{% url 'saz-import' %}"
+                        data-rooms-url="{% url 'rooms' %}">
+                       <!-- Кнопки генеруються через JS залежно від ролі -->
+                   </div>
                 </aside>
             </div>
             <!-- Нижній блок: Розклад дзвінків -->

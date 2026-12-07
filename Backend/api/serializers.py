@@ -75,17 +75,52 @@ class RoomSerializer(serializers.ModelSerializer):
         }
 
 
+BOARD_TYPE_CHOICES = [
+    ("крейдяна", "Крейдяна"),
+    ("маркерна", "Маркерна"),
+    ("інтерактивна", "Інтерактивна"),
+]
+
+MIN_ROOM_CAPACITY = 8
+MAX_ROOM_CAPACITY = 150
+MIN_BUILDING = 1
+MAX_BUILDING = 9
+MAX_ROOM_NUMBER_LENGTH = 10
+
+
 class RoomWriteSerializer(serializers.ModelSerializer):
     """Вхідні дані для створення й редагування аудиторії диспетчером (FR-008)."""
+
+    board_type = serializers.ChoiceField(
+        choices=BOARD_TYPE_CHOICES,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Тип дошки (крейдяна, маркерна, інтерактивна або порожньо)",
+    )
 
     class Meta:
         model = Room
         fields = ["building", "number", "capacity", "board_type", "projector_working", "has_computers", "is_available"]
 
         extra_kwargs = {
-            "number": {"help_text": "Назва або номер аудиторії (напр., 4-230)"},
-            "capacity": {"min_value": 1, "help_text": "Місткість (кількість посадкових місць)"},
+            "building": {"help_text": f"Номер корпусу (від {MIN_BUILDING} до {MAX_BUILDING})"},
+            "number": {
+                "max_length": MAX_ROOM_NUMBER_LENGTH,
+                "help_text": "Назва або номер аудиторії (напр., 4-230)",
+            },
+            "capacity": {
+                "min_value": MIN_ROOM_CAPACITY,
+                "max_value": MAX_ROOM_CAPACITY,
+                "help_text": f"Місткість (від {MIN_ROOM_CAPACITY} до {MAX_ROOM_CAPACITY} посадкових місць)",
+            },
         }
+
+    def validate_building(self, value):
+        cleaned = value.strip()
+        if not cleaned.isdigit() or not (MIN_BUILDING <= int(cleaned) <= MAX_BUILDING):
+            raise serializers.ValidationError(f"Корпус має бути цілим числом від {MIN_BUILDING} до {MAX_BUILDING}.")
+        return cleaned
 
 
 class AvailableSlotsResponseSerializer(serializers.Serializer):

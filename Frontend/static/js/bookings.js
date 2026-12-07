@@ -47,6 +47,11 @@ document.addEventListener('unispace:user', (event) => {
         return room ? `${room.number} (корпус ${room.building})` : 'без аудиторії';
     }
 
+    /** Заняття вже закінчилося: скасування недоступне (FR-020; остаточну перевірку робить бекенд). */
+    function lessonEnded(item) {
+        return new Date(`${item.date}T${item.end_time}`) <= new Date();
+    }
+
     function shortTime(value) {
         return value.slice(0, 5);
     }
@@ -74,12 +79,14 @@ document.addEventListener('unispace:user', (event) => {
                 el('i', { className: 'fa-solid fa-right-left' }), el('span', { text: 'Інша аудиторія' }),
             ]);
             changeButton.addEventListener('click', () => openChange(item));
-            const cancelButton = el('button', { className: 'btn btn-ghost-danger' }, [
-                el('i', { className: 'fa-solid fa-xmark' }), el('span', { text: 'Скасувати' }),
-            ]);
-            cancelButton.addEventListener('click', () => openCancel(item));
-            actions.append(changeButton, cancelButton);
-        }
+            actions.append(changeButton);
+            if (!lessonEnded(item)) {
+                const cancelButton = el('button', { className: 'btn btn-ghost-danger' }, [
+                    el('i', { className: 'fa-solid fa-xmark' }), el('span', { text: 'Скасувати' }),
+                ]);
+                cancelButton.addEventListener('click', () => openCancel(item));
+                actions.append(cancelButton);
+            }
 
         return el('div', { className: 'lesson-card' }, [
             el('div', { className: 'lesson-time', text: `${shortTime(item.start_time)}–${shortTime(item.end_time)}` }),
@@ -244,4 +251,4 @@ document.addEventListener('unispace:user', (event) => {
         void loadLessons();
     });
     void loadLessons();
-});
+}});

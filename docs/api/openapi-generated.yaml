@@ -1804,7 +1804,7 @@ components:
           type: string
           readOnly: true
           description: room_changed - зміна аудиторії, conflict_detected - конфлікт
-            розкладу
+            розкладу, sync_failed - невдала синхронізація із САЗ (для диспетчера)
         message:
           type: string
           title: Текст сповіщення

@@ -11,7 +11,7 @@ from django.conf import settings
 from django.core.mail import send_mass_mail
 from django.utils import timezone
 
-from api.models import User
+from api.models import Notification, User
 
 logger = logging.getLogger(__name__)
 
@@ -78,3 +78,23 @@ def send_room_change_emails(booking, previous_room, new_room):
     except OSError:  # smtplib.SMTPException і мережеві помилки/таймаути успадковують OSError
         logger.exception("Не вдалося надіслати email про зміну аудиторії (заняття %s)", booking.lesson_id)
         return 0
+
+
+# ==========================================
+# Сповіщення диспетчерів про збій синхронізації (REL-002)
+# ==========================================
+
+SYNC_FAILED_NOTIFICATION = "sync_failed"
+
+
+def notify_dispatchers_sync_failed(sync_log):
+    """REL-002: кожен активний диспетчер отримує сповіщення про невдалу синхронізацію із САЗ."""
+    started = timezone.localtime(sync_log.started_at)
+    message = (
+        f"Синхронізація із САЗ ({started:%d.%m.%Y %H:%M}) не вдалася. "
+        f"Раніше імпортовані дані збережено. Причина: {sync_log.error_message}"
+    )
+    dispatchers = User.objects.filter(role=User.RoleChoices.DISPATCHER, is_active=True)
+    Notification.objects.bulk_create(
+        [Notification(user=dispatcher, type=SYNC_FAILED_NOTIFICATION, message=message) for dispatcher in dispatchers]
+    )

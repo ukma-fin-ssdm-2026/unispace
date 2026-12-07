@@ -59,6 +59,12 @@ def audit_log_view(request):
 
 
 @require_GET
+def rooms_view(request):
+    """Довідник аудиторій (FR-008, FR-009, FR-018). Дані завантажує rooms.js із GET /api/v1/rooms/."""
+    return render(request, "rooms.html")
+
+
+@require_GET
 def notifications_view(request):
     """Мої сповіщення (усі ролі, FR-015, FR-016). Дані завантажує notifications.js."""
     return render(request, "notifications.html")

@@ -1,0 +1,31 @@
+{% extends 'layout.html' %}
+{% load static %}
+<!-- Примітка щодо використання ШІ: сторінку згенеровано ШІ (Claude) у стилі наявного макета. -->
+
+{% block title %}Аудиторії - UniSpace{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="page-header">
+        <div>
+            <h1>Аудиторії</h1>
+            <p class="page-subtitle">Довідник аудиторного фонду: місткість і обладнання кожної аудиторії.</p>
+        </div>
+        <button id="btn-refresh" type="button" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Оновити</button>
+    </div>
+
+    <div id="access-notice" hidden></div>
+
+    <div id="rooms-content">
+        <div id="page-notice" hidden></div>
+
+        <section class="panel">
+            <div id="rooms-list" aria-live="polite">
+                <div class="state-message"><i class="fa-solid fa-spinner fa-spin"></i>Завантаження аудиторій…</div>
+            </div>
+        </section>
+    </div>
+{% endblock %}

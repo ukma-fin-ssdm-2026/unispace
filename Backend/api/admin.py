@@ -8,6 +8,7 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import (
@@ -21,7 +22,9 @@ from .models import (
     SyncLog,
     User,
     StudentDiscipline,
+    SazTeacherLink,
 )
+from .services.saz_teacher_links import link_saz_teacher, validate_teacher_link
 
 # ==========================================
 # Inline-блоки
@@ -179,6 +182,74 @@ class UserAdmin(BaseUserAdmin):
 # ==========================================
 # Аудиторії, заняття та бронювання
 # ==========================================
+
+
+class SazTeacherLinkForm(forms.ModelForm):
+    """Примітка щодо використання ШІ: форму зіставлення підготовлено за допомогою ШІ."""
+
+    class Meta:
+        model = SazTeacherLink
+        fields = ("placeholder", "teacher")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in ("placeholder", "teacher"):
+            self.fields[field].label_from_instance = lambda user: f"{user.full_name} — {user.email}"
+        self.fields["teacher"].help_text = "Перевірте особу та університетський email. Самого збігу ПІБ недостатньо."
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("placeholder") and cleaned.get("teacher"):
+            # POST адмінки вже обгорнутий у transaction.atomic; серіалізуємо перевірку зі збереженням.
+            cleaned["placeholder"] = User.objects.select_for_update().get(pk=cleaned["placeholder"].pk)
+            cleaned["teacher"] = User.objects.select_for_update(no_key=True).get(pk=cleaned["teacher"].pk)
+            validate_teacher_link(cleaned["placeholder"], cleaned["teacher"])
+        return cleaned
+
+
+@admin.register(SazTeacherLink)
+class SazTeacherLinkAdmin(admin.ModelAdmin):
+    form = SazTeacherLinkForm
+    list_display = ("placeholder", "teacher", "created_by", "created_at")
+    list_select_related = ("placeholder", "teacher", "created_by")
+    search_fields = ("placeholder__full_name", "placeholder__email", "teacher__email")
+    readonly_fields = ("created_by", "created_at")
+
+    def has_add_permission(self, request):
+        allowed = request.user.is_superuser or request.user.role == User.RoleChoices.DISPATCHER
+        return allowed and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "placeholder":
+            kwargs["queryset"] = User.objects.filter(
+                Q(external_identity_id__isnull=True) | Q(external_identity_id=""),
+                role=User.RoleChoices.TEACHER,
+                email__endswith="@saz.invalid",
+                saz_teacher_link__isnull=True,
+            )
+        elif db_field.name == "teacher":
+            kwargs["queryset"] = (
+                User.objects.filter(
+                    role=User.RoleChoices.TEACHER,
+                    is_active=True,
+                )
+                .exclude(external_identity_id__isnull=True)
+                .exclude(external_identity_id="")
+            )
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def save_model(self, request, obj, form, change):
+        link = link_saz_teacher(obj.placeholder, obj.teacher, request.user)
+        obj.pk = link.pk
+        obj.created_by = link.created_by
+        obj.created_at = link.created_at
+        obj._state.adding = False
 
 
 @admin.register(Room)

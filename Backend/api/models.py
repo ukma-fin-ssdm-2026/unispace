@@ -74,6 +74,41 @@ class User(AbstractUser):
         return self.full_name or self.email
 
 
+class SazTeacherLink(UUIDModel):
+    """Підтверджений адміністратором зв'язок запису САЗ із реальним викладачем.
+
+    Примітка щодо використання ШІ: модель підготовлено за допомогою ШІ.
+    """
+
+    placeholder = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="saz_teacher_link",
+        verbose_name="Тимчасовий викладач із САЗ",
+    )
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="saz_teacher_aliases",
+        verbose_name="Реальний викладач Microsoft",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="created_saz_teacher_links",
+        verbose_name="Хто підтвердив",
+    )
+    created_at = models.DateTimeField("Дата підтвердження", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Зіставлення викладача САЗ"
+        verbose_name_plural = "Зіставлення викладачів САЗ"
+
+    def __str__(self):
+        return f"{self.placeholder} → {self.teacher.email}"
+
+
 class AcademicGroup(UUIDModel):
     """Академічна група."""
 

@@ -75,8 +75,8 @@ def test_groups_and_teachers_are_created_from_schedule(saz_rooms):
     assert not teacher.has_usable_password()
 
 
-def test_existing_teacher_is_matched_by_full_name(saz_rooms):
-    # Arrange: викладач уже є в UniSpace (наприклад, увійшов через Microsoft)
+def test_matching_full_name_does_not_link_a_microsoft_account(saz_rooms):
+    # Зміна за допомогою ШІ: однаковий ПІБ не підтверджує тотожність акаунтів.
     known = User.objects.create(email="alpha@ukma.edu.ua", full_name="А.А. Альфа", role="teacher")
 
     # Act
@@ -84,7 +84,8 @@ def test_existing_teacher_is_matched_by_full_name(saz_rooms):
 
     # Assert
     lecture = Lesson.objects.filter(subject="Алгоритми", start_time=time(8, 30))
-    assert set(lecture.values_list("teacher", flat=True)) == {known.pk}
+    assert not lecture.filter(teacher=known).exists()
+    assert all(item.teacher.email.endswith("@saz.invalid") for item in lecture)
 
 
 def test_default_bookings_are_created_only_for_rooms_in_directory(saz_rooms):

@@ -68,3 +68,9 @@ def rooms_view(request):
 def notifications_view(request):
     """Мої сповіщення (усі ролі, FR-015, FR-016). Дані завантажує notifications.js."""
     return render(request, "notifications.html")
+
+
+@require_GET
+def users_view(request):
+    """Користувачі й ролі (диспетчер, FR-003). Дані завантажує users.js із GET /api/v1/users/."""
+    return render(request, "users.html")

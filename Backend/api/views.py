@@ -29,7 +29,7 @@ from rest_framework import status, serializers
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 
 from .models import AuditLog, Room, Booking, Conflict, Lesson, SyncLog, User, AcademicGroup, StudentDiscipline
-from api.services import bookings, conflicts, saz_import, schedule
+from api.services import bookings, conflicts, saz_import, schedule, users as user_service
 from api.request_id import get_request_id
 from api.services.room_suggestions import suggest_rooms
 from api.services.room_occupancy import get_previous_booking
@@ -68,6 +68,9 @@ from .serializers import (
     ConflictListResponseSerializer,
     ConflictResolveSerializer,
     ConflictSerializer,
+    ManagedUserSerializer,
+    UserListQuerySerializer,
+    UserRoleUpdateSerializer,
 )
 
 # Межі дня стали константами в межах рефакторингу технікою Replace Magic Number with Constant
@@ -202,6 +205,10 @@ class RoomListAPIView(APIView):
         building_filter = query.validated_data.get("building")
         if building_filter:
             rooms = rooms.filter(building=building_filter)
+
+        search_filter = query.validated_data.get("search", "").strip()
+        if search_filter:
+            rooms = rooms.filter(number__icontains=search_filter)
 
         projector_filter = query.validated_data.get("projector_working")
         if projector_filter is not None:
@@ -709,6 +716,77 @@ class AuditLogListAPIView(APIView):
         offset = params["offset"]
         logs = logs.order_by("-created_at", "-id")[offset : offset + params["limit"]]
         return Response(AuditLogEntrySerializer(logs, many=True).data, status=status.HTTP_200_OK)
+
+
+# ==========================================
+# API Користувачів (FR-003)
+# ==========================================
+
+
+class UserListAPIView(APIView):
+    permission_classes = [IsDispatcher]
+
+    @extend_schema(
+        summary="Перелік користувачів і їхніх ролей",
+        description=(
+            "Диспетчер переглядає облікові записи з ролями (FR-003). Фільтри: роль і пошук за частиною "
+            "email або імені. Сортування за email."
+        ),
+        parameters=[UserListQuerySerializer],
+        responses={200: ManagedUserSerializer(many=True), 400: ErrorResponseSerializer, 403: ErrorResponseSerializer},
+    )
+    def get(self, request, format=None):
+        query = UserListQuerySerializer(data=request.query_params)
+        if not query.is_valid():
+            return Response(get_validation_error_response(query.errors), status=status.HTTP_400_BAD_REQUEST)
+        params = query.validated_data
+
+        found = User.objects.all()
+        if "role" in params:
+            found = found.filter(role=params["role"])
+        search = params.get("search", "")
+        if search:
+            found = found.filter(Q(email__icontains=search) | Q(full_name__icontains=search))
+
+        offset = params["offset"]
+        found = found.order_by("email", "id")[offset : offset + params["limit"]]
+        return Response(ManagedUserSerializer(found, many=True).data, status=status.HTTP_200_OK)
+
+
+class UserRoleAPIView(APIView):
+    permission_classes = [IsDispatcher]
+
+    @extend_schema(
+        summary="Змінити роль користувача",
+        description=(
+            "Диспетчер призначає користувачу одну з ролей: student, teacher, dispatcher (FR-003). Нова роль діє "
+            "з наступного запиту користувача. Власну роль змінити не можна (409). Повторне призначення "
+            "поточної ролі нічого не змінює."
+        ),
+        request=UserRoleUpdateSerializer,
+        responses={
+            200: ManagedUserSerializer,
+            400: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
+    )
+    def patch(self, request, pk, format=None):
+        target = User.objects.filter(pk=pk).first()
+        if target is None:
+            return not_found_response("Користувача", pk)
+
+        serializer = UserRoleUpdateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(get_validation_error_response(serializer.errors), status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            user_service.change_user_role(request.user, target, serializer.validated_data["role"])
+        except user_service.SelfRoleChangeError as error:
+            return conflict_response(str(error))
+
+        return Response(ManagedUserSerializer(target).data, status=status.HTTP_200_OK)
 
 
 # ==========================================

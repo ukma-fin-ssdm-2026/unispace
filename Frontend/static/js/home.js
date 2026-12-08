@@ -219,6 +219,13 @@ document.addEventListener('unispace:user', async (event) => {
                 icon: 'fa-solid fa-bookmark',
                 label: 'Керування бронюваннями'
             }));
+
+            const roomsUrl = actionsBox.dataset.roomsUrl || '/rooms/';
+            actionsBox.append(buildQuickActionTile({
+                href: roomsUrl,
+                icon: 'fa-solid fa-magnifying-glass',
+                label: 'Знайти аудиторію'
+            }));
         }
 
         if (currentUser.role === 'dispatcher') {
@@ -229,12 +236,6 @@ document.addEventListener('unispace:user', async (event) => {
                 label: 'Імпорт розкладу із САЗ'
             }));
         }
-
-        actionsBox.append(buildQuickActionTile({
-            href: '#',
-            icon: 'fa-solid fa-magnifying-glass',
-            label: 'Знайти аудиторію'
-        }));
     }
 
     // 3. Завантаження найближчих занять (поточний тиждень, а якщо порожньо — наступний тиждень)

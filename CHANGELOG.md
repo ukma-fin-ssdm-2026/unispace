@@ -5,6 +5,32 @@
 Формат базується на [Keep a Changelog](https://keepachangelog.com/uk/1.0.0/), 
 а цей проєкт дотримується [Семантичного версіонування](https://semver.org/lang/uk/).
 
+## [0.11.0](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.10.0...v0.11.0) (2026-12-08)
+
+
+### Features
+
+* add custom role selects and SAZ placeholder formatting ([#440](https://github.com/ukma-fin-ssdm-2026/unispace/issues/440)) ([41e76db](https://github.com/ukma-fin-ssdm-2026/unispace/commit/41e76dbd4ac12b2df1b8d1af9fdaf4cbd68dab79))
+* auditlog retention ([#445](https://github.com/ukma-fin-ssdm-2026/unispace/issues/445)) ([e608d45](https://github.com/ukma-fin-ssdm-2026/unispace/commit/e608d45377f5b5e685c7d37f7b28321beb94564e))
+* **frontend:** show previous lesson block on bookings page (FR-019) ([#446](https://github.com/ukma-fin-ssdm-2026/unispace/issues/446)) ([2d7ba75](https://github.com/ukma-fin-ssdm-2026/unispace/commit/2d7ba75c6d9deb0e447d3b88c975bd7332c9de82))
+* link SAZ teachers to Microsoft accounts ([#428](https://github.com/ukma-fin-ssdm-2026/unispace/issues/428)) ([42cd396](https://github.com/ukma-fin-ssdm-2026/unispace/commit/42cd396f18116e022dd6110ee7239f0737baef39))
+* support combined building and room number search ([#441](https://github.com/ukma-fin-ssdm-2026/unispace/issues/441)) ([3eea0eb](https://github.com/ukma-fin-ssdm-2026/unispace/commit/3eea0eb671c196730dead27be3090147a0145e87))
+* user management ([#438](https://github.com/ukma-fin-ssdm-2026/unispace/issues/438)) ([27e9343](https://github.com/ukma-fin-ssdm-2026/unispace/commit/27e93433a63ebe65e74809b9dd41ae9e15ab5cf6))
+
+
+### Documentation
+
+* add CI failure triage guide ([#430](https://github.com/ukma-fin-ssdm-2026/unispace/issues/430)) ([17cbc70](https://github.com/ukma-fin-ssdm-2026/unispace/commit/17cbc7055a32d26051cd65b3ab16aba90ac73352))
+* add Daria Spirina reflection ([#447](https://github.com/ukma-fin-ssdm-2026/unispace/issues/447)) ([d931d1a](https://github.com/ukma-fin-ssdm-2026/unispace/commit/d931d1a3bb4c993aec659fd33491bded8d7adfb0))
+* add essay reflection_kseniia_tymokhyna ([#435](https://github.com/ukma-fin-ssdm-2026/unispace/issues/435)) ([265089b](https://github.com/ukma-fin-ssdm-2026/unispace/commit/265089bcd2b4338779f9d1244714d12e9138df81))
+* add individual reflection essay (Olha Mykhailyk) ([#417](https://github.com/ukma-fin-ssdm-2026/unispace/issues/417)) ([67a834f](https://github.com/ukma-fin-ssdm-2026/unispace/commit/67a834fe3670eb3a324f4274aa1c310e9b6ef633))
+* add reflection essay for Anastasiia Trekurova ([#442](https://github.com/ukma-fin-ssdm-2026/unispace/issues/442)) ([4461938](https://github.com/ukma-fin-ssdm-2026/unispace/commit/4461938c7b16082d2fe56c379b4f83527552b51a))
+* close completed REL-001 review item ([#429](https://github.com/ukma-fin-ssdm-2026/unispace/issues/429)) ([9dee485](https://github.com/ukma-fin-ssdm-2026/unispace/commit/9dee485a95a013e1eca1037a3c9289c326e9d688))
+* define release PR procedure ([#431](https://github.com/ukma-fin-ssdm-2026/unispace/issues/431)) ([be1e544](https://github.com/ukma-fin-ssdm-2026/unispace/commit/be1e5440092d0117bc6d5efc29afd60b6d1a90cf))
+* final report ([#444](https://github.com/ukma-fin-ssdm-2026/unispace/issues/444)) ([9b73480](https://github.com/ukma-fin-ssdm-2026/unispace/commit/9b7348048ee95417c419fbef34f38e83ede137b9))
+* sync final status ([#443](https://github.com/ukma-fin-ssdm-2026/unispace/issues/443)) ([302493c](https://github.com/ukma-fin-ssdm-2026/unispace/commit/302493cea0d793158e534c5e42a086cdacd337a4))
+* update quality attributes and test references ([#448](https://github.com/ukma-fin-ssdm-2026/unispace/issues/448)) ([c676671](https://github.com/ukma-fin-ssdm-2026/unispace/commit/c676671d3f341a88906b9959f79b157219fafbdd))
+
 ## [0.10.0](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.9.0...v0.10.0) (2026-12-07)
 
 

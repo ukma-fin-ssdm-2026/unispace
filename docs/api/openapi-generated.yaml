@@ -1014,6 +1014,12 @@ paths:
           type: boolean
           nullable: true
         description: Лише аудиторії зі справним проєктором
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 50
+        description: Пошук за частиною номера аудиторії (без урахування регістру)
       tags:
       - v1
       security:
@@ -1354,6 +1360,137 @@ paths:
                 items:
                   $ref: '#/components/schemas/SyncLog'
           description: ''
+  /api/v1/users/:
+    get:
+      operationId: v1_users_list
+      description: 'Диспетчер переглядає облікові записи з ролями (FR-003). Фільтри:
+        роль і пошук за частиною email або імені. Сортування за email.'
+      summary: Перелік користувачів і їхніх ролей
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+        description: Кількість записів
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Зсув
+      - in: query
+        name: role
+        schema:
+          enum:
+          - student
+          - teacher
+          - dispatcher
+          type: string
+          minLength: 1
+        description: |-
+          Лише користувачі цієї ролі
+
+          * `student` - Студент
+          * `teacher` - Викладач
+          * `dispatcher` - Диспетчер
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+        description: Пошук за частиною email або повного імені (без урахування регістру)
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManagedUser'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/users/{id}/:
+    patch:
+      operationId: v1_users_partial_update
+      description: 'Диспетчер призначає користувачу одну з ролей: student, teacher,
+        dispatcher (FR-003). Нова роль діє з наступного запиту користувача. Власну
+        роль змінити не можна (409). Повторне призначення поточної ролі нічого не
+        змінює.'
+      summary: Змінити роль користувача
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRoleUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRoleUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRoleUpdate'
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagedUser'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/users/me/bookings/:
     get:
       operationId: v1_users_me_bookings_list
@@ -1520,6 +1657,19 @@ components:
       - available_slots
       - date
       - room_id
+    BlankEnum:
+      enum:
+      - ''
+    BoardTypeEnum:
+      enum:
+      - крейдяна
+      - маркерна
+      - інтерактивна
+      type: string
+      description: |-
+        * `крейдяна` - Крейдяна
+        * `маркерна` - Маркерна
+        * `інтерактивна` - Інтерактивна
     BookingChangeRoom:
       type: object
       properties:
@@ -1793,6 +1943,46 @@ components:
           type: string
       required:
       - status
+    ManagedUser:
+      type: object
+      description: 'Користувач для диспетчера: ідентифікація, роль і група (FR-003).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Університетська електронна пошта
+        full_name:
+          type: string
+          readOnly: true
+          title: Повне ім'я
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+          title: Роль
+        group:
+          type: string
+          format: uuid
+          readOnly: true
+          description: Академічна група (для студентів)
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Active
+          description: Designates whether this user should be treated as active. Unselect
+            this instead of deleting accounts.
+      required:
+      - email
+      - full_name
+      - group
+      - id
+      - is_active
+      - role
     Notification:
       type: object
       properties:
@@ -1854,22 +2044,30 @@ components:
         building:
           type: string
           title: Корпус
+          description: Номер корпусу (від 1 до 9)
           maxLength: 20
         number:
           type: string
           title: Номер аудиторії
           description: Назва або номер аудиторії (напр., 4-230)
-          maxLength: 30
+          maxLength: 10
         capacity:
           type: integer
-          maximum: 2147483647
-          minimum: 1
+          maximum: 150
+          minimum: 8
           title: Місткість
-          description: Місткість (кількість посадкових місць)
+          description: Місткість (від 8 до 150 посадкових місць)
         board_type:
-          type: string
-          title: Тип дошки
-          maxLength: 50
+          default: ''
+          description: |-
+            Тип дошки (крейдяна, маркерна, інтерактивна або порожньо)
+
+            * `крейдяна` - Крейдяна
+            * `маркерна` - Маркерна
+            * `інтерактивна` - Інтерактивна
+          oneOf:
+          - $ref: '#/components/schemas/BoardTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         projector_working:
           type: boolean
           title: Справний проєктор
@@ -1886,6 +2084,15 @@ components:
           type: string
           format: uuid
           description: ID нової групи
+    PatchedUserRoleUpdate:
+      type: object
+      description: 'Вхідні дані зміни ролі: лише `role`, інші поля облікового запису
+        через API не редагуються.'
+      properties:
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Роль
     PreviousLesson:
       type: object
       properties:
@@ -2009,22 +2216,30 @@ components:
         building:
           type: string
           title: Корпус
+          description: Номер корпусу (від 1 до 9)
           maxLength: 20
         number:
           type: string
           title: Номер аудиторії
           description: Назва або номер аудиторії (напр., 4-230)
-          maxLength: 30
+          maxLength: 10
         capacity:
           type: integer
-          maximum: 2147483647
-          minimum: 1
+          maximum: 150
+          minimum: 8
           title: Місткість
-          description: Місткість (кількість посадкових місць)
+          description: Місткість (від 8 до 150 посадкових місць)
         board_type:
-          type: string
-          title: Тип дошки
-          maxLength: 50
+          default: ''
+          description: |-
+            Тип дошки (крейдяна, маркерна, інтерактивна або порожньо)
+
+            * `крейдяна` - Крейдяна
+            * `маркерна` - Маркерна
+            * `інтерактивна` - Інтерактивна
+          oneOf:
+          - $ref: '#/components/schemas/BoardTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         projector_working:
           type: boolean
           title: Справний проєктор

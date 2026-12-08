@@ -75,17 +75,52 @@ class RoomSerializer(serializers.ModelSerializer):
         }
 
 
+BOARD_TYPE_CHOICES = [
+    ("крейдяна", "Крейдяна"),
+    ("маркерна", "Маркерна"),
+    ("інтерактивна", "Інтерактивна"),
+]
+
+MIN_ROOM_CAPACITY = 8
+MAX_ROOM_CAPACITY = 150
+MIN_BUILDING = 1
+MAX_BUILDING = 9
+MAX_ROOM_NUMBER_LENGTH = 10
+
+
 class RoomWriteSerializer(serializers.ModelSerializer):
     """Вхідні дані для створення й редагування аудиторії диспетчером (FR-008)."""
+
+    board_type = serializers.ChoiceField(
+        choices=BOARD_TYPE_CHOICES,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Тип дошки (крейдяна, маркерна, інтерактивна або порожньо)",
+    )
 
     class Meta:
         model = Room
         fields = ["building", "number", "capacity", "board_type", "projector_working", "has_computers", "is_available"]
 
         extra_kwargs = {
-            "number": {"help_text": "Назва або номер аудиторії (напр., 4-230)"},
-            "capacity": {"min_value": 1, "help_text": "Місткість (кількість посадкових місць)"},
+            "building": {"help_text": f"Номер корпусу (від {MIN_BUILDING} до {MAX_BUILDING})"},
+            "number": {
+                "max_length": MAX_ROOM_NUMBER_LENGTH,
+                "help_text": "Назва або номер аудиторії (напр., 4-230)",
+            },
+            "capacity": {
+                "min_value": MIN_ROOM_CAPACITY,
+                "max_value": MAX_ROOM_CAPACITY,
+                "help_text": f"Місткість (від {MIN_ROOM_CAPACITY} до {MAX_ROOM_CAPACITY} посадкових місць)",
+            },
         }
+
+    def validate_building(self, value):
+        cleaned = value.strip()
+        if not cleaned.isdigit() or not (MIN_BUILDING <= int(cleaned) <= MAX_BUILDING):
+            raise serializers.ValidationError(f"Корпус має бути цілим числом від {MIN_BUILDING} до {MAX_BUILDING}.")
+        return cleaned
 
 
 class AvailableSlotsResponseSerializer(serializers.Serializer):
@@ -100,6 +135,12 @@ class RoomQuerySerializer(serializers.Serializer):
     offset = serializers.IntegerField(min_value=0, default=0, help_text="Зсув")
     capacity = serializers.IntegerField(min_value=1, required=False, help_text="Мінімальна місткість")
     building = serializers.CharField(required=False, help_text="Корпус")
+    search = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=50,
+        help_text="Пошук за частиною номера аудиторії (без урахування регістру)",
+    )
     projector_working = serializers.BooleanField(
         required=False, allow_null=True, help_text="Лише аудиторії зі справним проєктором"
     )
@@ -408,3 +449,38 @@ class ConflictResolveSerializer(serializers.Serializer):
     lesson_id = serializers.UUIDField(help_text="Заняття з конфлікту, якому призначається нова аудиторія")
     room_id = serializers.UUIDField(help_text="Нова аудиторія для цього заняття")
     reason = serializers.CharField(required=False, allow_blank=True, default="", help_text="Причина (для аудит-логу)")
+
+
+# --- Ресурс: Користувачі (Users, FR-003) ---
+class UserListQuerySerializer(serializers.Serializer):
+    role = serializers.ChoiceField(
+        choices=User.RoleChoices.choices, required=False, help_text="Лише користувачі цієї ролі"
+    )
+    search = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=100,
+        help_text="Пошук за частиною email або повного імені (без урахування регістру)",
+    )
+    limit = serializers.IntegerField(min_value=1, max_value=200, default=50, help_text="Кількість записів")
+    offset = serializers.IntegerField(min_value=0, default=0, help_text="Зсув")
+
+
+class ManagedUserSerializer(serializers.ModelSerializer):
+    """Користувач для диспетчера: ідентифікація, роль і група (FR-003)."""
+
+    group = serializers.PrimaryKeyRelatedField(read_only=True, help_text="Академічна група (для студентів)")
+
+    class Meta:
+        model = User
+        fields = ["id", "email", "full_name", "role", "group", "is_active"]
+        read_only_fields = fields
+
+
+class UserRoleUpdateSerializer(serializers.ModelSerializer):
+    """Вхідні дані зміни ролі: лише `role`, інші поля облікового запису через API не редагуються."""
+
+    class Meta:
+        model = User
+        fields = ["role"]
+        extra_kwargs = {"role": {"required": True}}

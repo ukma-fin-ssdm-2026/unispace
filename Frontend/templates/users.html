@@ -1,0 +1,61 @@
+{% extends 'layout.html' %}
+{% load static %}
+<!-- Примітка щодо використання ШІ: сторінку згенеровано ШІ (Claude). Код верифікувала Тимохина Ксенія. -->
+
+{% block title %}Користувачі - UniSpace{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pages.css' %}">
+<link rel="stylesheet" href="{% static 'css/users.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Користувачі</h1>
+        <p class="page-subtitle">Перегляд облікових записів і призначення ролей. Нова роль діє з наступного запиту користувача.</p>
+    </div>
+    <button id="btn-refresh" type="button" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Оновити</button>
+</div>
+
+<div id="access-notice" hidden></div>
+
+<section class="panel" id="users-panel">
+    <div class="filters">
+        <div class="field">
+            <label for="filter-search">Пошук</label>
+            <input id="filter-search" name="search" type="search" maxlength="100" placeholder="Email або ім'я" autocomplete="off">
+        </div>
+        <div class="field">
+            <label for="filter-role">Роль</label>
+            <div id="filter-role-mount">
+                <div class="custom-select">
+                    <button type="button" id="filter-role" class="custom-select__trigger" disabled>
+                        <span>Усі ролі</span>
+                        <i class="fa-solid fa-chevron-down custom-select__arrow"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="filters-actions">
+            <button type="button" id="btn-reset" class="btn btn-outline">Скинути</button>
+        </div>
+    </div>
+</section>
+
+<section class="panel" id="users-results-panel">
+    <div id="users-notice" hidden role="status"></div>
+    <div id="users-list" aria-live="polite">
+        <div class="state-message"><i class="fa-solid fa-spinner fa-spin"></i>Завантаження користувачів…</div>
+    </div>
+    <div class="pager" id="users-pager" hidden>
+        <button id="btn-prev" type="button" class="btn btn-outline"><i class="fa-solid fa-chevron-left"></i> Попередні</button>
+        <span id="pager-label" class="pager-label"></span>
+        <button id="btn-next" type="button" class="btn btn-outline">Наступні <i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/users.js' %}"></script>
+{% endblock %}

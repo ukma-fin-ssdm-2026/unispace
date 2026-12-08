@@ -8,6 +8,7 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import (
@@ -184,7 +185,7 @@ class UserAdmin(BaseUserAdmin):
 
 
 class SazTeacherLinkForm(forms.ModelForm):
-    """Примітка щодо використання ШІ: форму зіставлення підготовлено за допомогою ChatGPT."""
+    """Примітка щодо використання ШІ: форму зіставлення підготовлено за допомогою ШІ."""
 
     class Meta:
         model = SazTeacherLink
@@ -201,7 +202,7 @@ class SazTeacherLinkForm(forms.ModelForm):
         if cleaned.get("placeholder") and cleaned.get("teacher"):
             # POST адмінки вже обгорнутий у transaction.atomic; серіалізуємо перевірку зі збереженням.
             cleaned["placeholder"] = User.objects.select_for_update().get(pk=cleaned["placeholder"].pk)
-            cleaned["teacher"] = User.objects.select_for_update().get(pk=cleaned["teacher"].pk)
+            cleaned["teacher"] = User.objects.select_for_update(no_key=True).get(pk=cleaned["teacher"].pk)
             validate_teacher_link(cleaned["placeholder"], cleaned["teacher"])
         return cleaned
 
@@ -227,8 +228,8 @@ class SazTeacherLinkAdmin(admin.ModelAdmin):
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "placeholder":
             kwargs["queryset"] = User.objects.filter(
+                Q(external_identity_id__isnull=True) | Q(external_identity_id=""),
                 role=User.RoleChoices.TEACHER,
-                external_identity_id__isnull=True,
                 email__endswith="@saz.invalid",
                 saz_teacher_link__isnull=True,
             )

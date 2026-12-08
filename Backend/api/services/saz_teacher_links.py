@@ -1,6 +1,6 @@
 """Явне зіставлення викладачів САЗ; автоматичного злиття за ПІБ немає.
 
-Примітка щодо використання ШІ: модуль підготовлено за допомогою ChatGPT.
+Примітка щодо використання ШІ: модуль підготовлено за допомогою ШІ.
 Результати перевірок потрібно зафіксувати у PR.
 """
 
@@ -45,7 +45,8 @@ def link_saz_teacher(placeholder, teacher, actor):
     if not actor.is_active or not (actor.is_superuser or actor.role == User.RoleChoices.DISPATCHER):
         raise PermissionDenied("Лише диспетчер або адміністратор може зіставляти викладачів.")
     placeholder = User.objects.select_for_update().get(pk=placeholder.pk)
-    teacher = User.objects.select_for_update().get(pk=teacher.pk)
+    # Не блокуємо перевірки зовнішніх ключів на реального викладача під час імпорту.
+    teacher = User.objects.select_for_update(no_key=True).get(pk=teacher.pk)
     validate_teacher_link(placeholder, teacher)
     link, _ = SazTeacherLink.objects.get_or_create(
         placeholder=placeholder, defaults={"teacher": teacher, "created_by": actor}

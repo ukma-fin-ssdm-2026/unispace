@@ -1,16 +1,20 @@
 """Явне зіставлення САЗ і Microsoft: дані, повторний імпорт та права доступу.
 
-Примітка щодо використання ШІ: тести підготовлено за допомогою ChatGPT.
+Примітка щодо використання ШІ: тести підготовлено за допомогою ШІ.
 Потрібна реальна PostgreSQL; результати запуску фіксуються у PR.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from threading import Barrier, Event
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from django.contrib import admin
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import connection, connections, transaction
 from django.db.models.query import QuerySet
 from django.urls import reverse
 
@@ -277,3 +281,139 @@ def test_deactivated_target_causes_atomic_import_failure(source, real_teacher, d
     with pytest.raises(ValueError, match="неактивний"):
         run_import()
     assert set(Lesson.objects.values_list("id", "teacher_id")) == before
+
+
+# Перевірки після рев'ю; підготовлено за допомогою ШІ.
+@pytest.mark.parametrize("identity", [None, ""])
+def test_admin_placeholder_filter_accepts_missing_identity(source, real_teacher, dispatcher, rf, identity):
+    source.external_identity_id = identity
+    source.save(update_fields=["external_identity_id"])
+    request = rf.get("/admin/api/sazteacherlink/add/")
+    request.user = dispatcher
+    model_admin = admin.site._registry[SazTeacherLink]
+    field = model_admin.formfield_for_foreignkey(SazTeacherLink._meta.get_field("placeholder"), request)
+    assert field.queryset.filter(pk=source.pk).exists()
+    assert link_saz_teacher(source, real_teacher, dispatcher).teacher_id == real_teacher.pk
+
+
+def _set_concurrency_test_limits():
+    # Викликається лише всередині транзакції тестового з'єднання PostgreSQL.
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL lock_timeout = '5s'")
+        cursor.execute("SET LOCAL statement_timeout = '10s'")
+
+
+@pytest.mark.req("REL-001")
+@pytest.mark.parametrize("first_action", ["import", "link"])
+def test_import_and_link_preserve_mapping_in_both_orders(
+    transactional_db, source, real_teacher, dispatcher, first_action
+):
+    first_locked = Event()
+    second_started = Event()
+    lesson_ids = set(Lesson.objects.values_list("id", flat=True))
+    booking_rows = list(Booking.objects.order_by("id").values_list("id", "room_id", "status"))
+
+    def worker(action, first):
+        try:
+            with transaction.atomic():
+                _set_concurrency_test_limits()
+                if first:
+                    User.objects.select_for_update().get(pk=source.pk)
+                    first_locked.set()
+                    assert second_started.wait(timeout=10), "Другий потік не запущено"
+                else:
+                    assert first_locked.wait(timeout=10), "Перший потік не взяв блокування"
+                    second_started.set()
+                if action == "import":
+                    run_import()
+                else:
+                    link_saz_teacher(source, real_teacher, dispatcher)
+        finally:
+            connections.close_all()
+
+    second_action = "link" if first_action == "import" else "import"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(worker, first_action, True)
+        second = pool.submit(worker, second_action, False)
+        first.result(timeout=20)
+        second.result(timeout=20)
+
+    assert SazTeacherLink.objects.get(placeholder=source).teacher_id == real_teacher.pk
+    assert set(Lesson.objects.values_list("id", flat=True)) == lesson_ids
+    assert not Lesson.objects.filter(teacher=source).exists()
+    assert Lesson.objects.filter(teacher=real_teacher).exists()
+    assert not Notification.objects.filter(user=source).exists()
+    assert list(Booking.objects.order_by("id").values_list("id", "room_id", "status")) == booking_rows
+
+
+@pytest.mark.req("REL-001")
+def test_link_allows_concurrent_foreign_key_reference(transactional_db, source, real_teacher, dispatcher):
+    linked = Event()
+    reference_committed = Event()
+    template = Lesson.objects.filter(teacher=source).first()
+    lesson_data = {
+        "source_key": "test-concurrent-linked-teacher-reference",
+        "subject": "Перевірка зовнішнього ключа",
+        "date": template.date,
+        "start_time": template.start_time,
+        "end_time": template.end_time,
+        "group_id": template.group_id,
+        "teacher_id": real_teacher.pk,
+    }
+
+    def mapper():
+        try:
+            with transaction.atomic():
+                _set_concurrency_test_limits()
+                link_saz_teacher(source, real_teacher, dispatcher)
+                linked.set()
+                assert reference_committed.wait(timeout=10), "Зовнішній ключ заблоковано до коміту зіставлення"
+        finally:
+            connections.close_all()
+
+    def reference_writer():
+        try:
+            assert linked.wait(timeout=10), "Зіставлення не виконано"
+            with transaction.atomic():
+                _set_concurrency_test_limits()
+                Lesson.objects.create(**lesson_data)
+            # Лише після COMMIT: відкладені FK-перевірки також мають завершитися.
+            reference_committed.set()
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        mapping = pool.submit(mapper)
+        reference = pool.submit(reference_writer)
+        reference.result(timeout=20)
+        mapping.result(timeout=20)
+
+    assert Lesson.objects.get(source_key=lesson_data["source_key"]).teacher_id == real_teacher.pk
+    assert SazTeacherLink.objects.get(placeholder=source).teacher_id == real_teacher.pk
+
+
+@pytest.mark.req("REL-001")
+def test_imports_with_reversed_row_order_finish_without_duplicates(transactional_db, source):
+    barrier = Barrier(2)
+    lesson_ids = set(Lesson.objects.values_list("id", flat=True))
+    booking_ids = set(Booking.objects.values_list("id", flat=True))
+
+    def importer(reverse_order):
+        try:
+            schedule = parse_schedule(HTML)
+            if reverse_order:
+                schedule.entries.reverse()
+            barrier.wait(timeout=10)
+            with transaction.atomic():
+                _set_concurrency_test_limits()
+                import_schedule(schedule, date(2026, 9, 1))
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(importer, reverse_order) for reverse_order in (False, True)]
+        for future in futures:
+            future.result(timeout=20)
+
+    assert set(Lesson.objects.values_list("id", flat=True)) == lesson_ids
+    assert set(Booking.objects.values_list("id", flat=True)) == booking_ids

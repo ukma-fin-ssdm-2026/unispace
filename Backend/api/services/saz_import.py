@@ -73,7 +73,7 @@ def _group(schedule, group_label):
 def _teacher(name, result, cache):
     """
     Викладач за стабільною тимчасовою адресою САЗ та явним зіставленням із Microsoft.
-    Примітка щодо використання ШІ: зіставлення уточнено за допомогою ChatGPT.
+    Примітка щодо використання ШІ: зіставлення уточнено за допомогою ШІ.
     """
     if name in cache:
         return cache[name]
@@ -185,6 +185,9 @@ def import_schedule(schedule, semester_start: date):
     unknown_rooms = set()
 
     with transaction.atomic():
+        # Однаковий порядок блокування викладачів для імпортів із різним порядком рядків.
+        for name in sorted({entry.teacher or "Викладач не вказаний" for entry in schedule.entries}):
+            _teacher(name, result, teachers)
         for entry in schedule.entries:
             group = _group(schedule, entry.group)
             teacher = _teacher(entry.teacher or "Викладач не вказаний", result, teachers)

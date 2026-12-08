@@ -76,7 +76,7 @@ def test_groups_and_teachers_are_created_from_schedule(saz_rooms):
 
 
 def test_matching_full_name_does_not_link_a_microsoft_account(saz_rooms):
-    # Зміна за допомогою ChatGPT: однаковий ПІБ не підтверджує тотожність акаунтів.
+    # Зміна за допомогою ШІ: однаковий ПІБ не підтверджує тотожність акаунтів.
     known = User.objects.create(email="alpha@ukma.edu.ua", full_name="А.А. Альфа", role="teacher")
 
     # Act

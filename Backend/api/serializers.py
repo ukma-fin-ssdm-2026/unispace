@@ -135,6 +135,12 @@ class RoomQuerySerializer(serializers.Serializer):
     offset = serializers.IntegerField(min_value=0, default=0, help_text="Зсув")
     capacity = serializers.IntegerField(min_value=1, required=False, help_text="Мінімальна місткість")
     building = serializers.CharField(required=False, help_text="Корпус")
+    search = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=50,
+        help_text="Пошук за частиною номера аудиторії (без урахування регістру)",
+    )
     projector_working = serializers.BooleanField(
         required=False, allow_null=True, help_text="Лише аудиторії зі справним проєктором"
     )

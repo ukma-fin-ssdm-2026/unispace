@@ -2,18 +2,21 @@
 Тести бізнес-правила SEC-003: аудит-лог бронювань є append-only.
 
 Модуль: api.models.AuditLog і AppendOnlyQuerySet, а також тригер PostgreSQL api_auditlog_append_only
-(міграція 0005), який захищає журнал в обхід ORM. Кожен тест має структуру AAA
-(Arrange / Act / Assert), а назва тесту - речення про очікувану поведінку.
+(міграція 0005), який захищає журнал в обхід ORM і гарантує зберігання записів, старших за 12 місяців.
+Кожен тест має структуру AAA (Arrange / Act / Assert), а назва тесту - речення про очікувану поведінку.
 
 Примітка щодо використання ШІ: тести написано з допомогою ШІ (Claude) за кодом
 api/models.py і вимогою SEC-003; перевірено запуском pytest і звітом покриття.
 """
 
+import uuid
+from datetime import timedelta
 from unittest.mock import Mock, patch
 
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, models, transaction
+from django.utils import timezone
 
 from api.models import AuditLog
 from api.tests.conftest import at
@@ -169,6 +172,30 @@ def test_raw_delete_bypassing_orm_checks_is_rejected_by_postgresql(audit_log):
 
     # Assert
     assert AuditLog.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_audit_record_older_than_twelve_months_is_kept_and_cannot_be_deleted(make_booking, teacher):
+    # Arrange: запис 13-місячної давнини. Дату створення не можна змінити, тож запис вставляємо одразу зі старою
+    # датою (вставка дозволена, append-only забороняє лише зміну й видалення)
+    booking = make_booking(at(10), at(11, 30))
+    record_id = uuid.uuid4()
+    thirteen_months_ago = timezone.now() - timedelta(days=396)
+    run_raw_sql(
+        "INSERT INTO api_auditlog (id, booking_id, user_id, action, reason, created_at) "
+        "VALUES (%s, %s, %s, %s, %s, %s)",
+        [record_id, booking.pk, teacher.pk, "room_changed", "Старий запис", thirteen_months_ago],
+    )
+    record = AuditLog.objects.get(pk=record_id)
+
+    # Act: спроби прибрати старі записи через ORM і напряму SQL, як зробило б «очищення» журналу
+    with pytest.raises(ValidationError, match="не можна видаляти"):
+        record.delete()
+    with pytest.raises(DatabaseError, match="SEC-003"):
+        run_raw_sql("DELETE FROM api_auditlog WHERE created_at < %s", [timezone.now() - timedelta(days=365)])
+
+    # Assert: запис старший за 12 місяців зберігається (SEC-003)
+    assert AuditLog.objects.filter(pk=record_id, reason="Старий запис").exists()
 
     # ==========================================
     # Ізольовані перевірки (Mocks)

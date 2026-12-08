@@ -16,12 +16,19 @@
             <p class="page-subtitle">Накладки, знайдені під час імпорту із САЗ: два заняття в одній аудиторії в той самий час. Одному із занять потрібно призначити іншу аудиторію.</p>
         </div>
         <div class="conflict-toolbar" id="conflict-toolbar">
-            <label for="status-filter" class="visually-hidden">Показати</label>
-            <select id="status-filter" class="select">
-                <option value="open" selected>Відкриті</option>
-                <option value="resolved">Вирішені</option>
-                <option value="all">Усі</option>
-            </select>
+            <label for="status-filter-trigger" class="visually-hidden">Показати</label>
+            <div class="custom-select custom-select--pill" id="status-filter-select">
+                <input id="status-filter" type="hidden" value="open">
+                <button id="status-filter-trigger" type="button" class="custom-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="custom-select__label">Відкриті</span>
+                    <i class="fa-solid fa-chevron-down custom-select__arrow"></i>
+                </button>
+                <ul class="custom-select__menu" role="listbox">
+                    <li class="custom-select__option is-selected" role="option" data-value="open">Відкриті</li>
+                    <li class="custom-select__option" role="option" data-value="resolved">Вирішені</li>
+                    <li class="custom-select__option" role="option" data-value="all">Усі</li>
+                </ul>
+            </div>
             <button id="btn-refresh" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Оновити</button>
         </div>
     </div>

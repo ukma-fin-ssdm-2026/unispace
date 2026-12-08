@@ -220,3 +220,14 @@ def test_delete_unknown_room_returns_404(api_client, dispatcher):
     response = api_client.delete(reverse("room-detail", args=[UNKNOWN_ID]))
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.req("US-06")
+def test_filter_rooms_by_number_search(api_client):
+    Room.objects.create(building="4", number="4-230", capacity=30)
+    Room.objects.create(building="1", number="1-101", capacity=30)
+
+    response = api_client.get(reverse("room-list"), {"search": "230"})
+
+    assert response.status_code == status.HTTP_200_OK
+    assert [room["number"] for room in response.data] == ["4-230"]

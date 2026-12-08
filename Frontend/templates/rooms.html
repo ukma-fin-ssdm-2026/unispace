@@ -1,6 +1,6 @@
 {% extends 'layout.html' %}
 {% load static %}
-<!-- Примітка щодо використання ШІ: сторінку згенеровано ШІ (Claude) у стилі наявного макета. -->
+<!-- Примітка щодо використання ШІ: сторінку згенеровано ШІ (Claude) у стилі наявного макета та доповнено (Gemini). -->
 
 {% block title %}Аудиторії - UniSpace{% endblock %}
 
@@ -16,8 +16,12 @@
             <p class="page-subtitle">Довідник аудиторного фонду: місткість і обладнання кожної аудиторії.</p>
         </div>
         <div class="page-actions">
-            <button id="btn-add-room" type="button" class="btn btn-primary" hidden><i class="fa-solid fa-plus"></i> Додати аудиторію</button>
-            <button id="btn-refresh" type="button" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Оновити</button>
+            <button id="btn-add-room" type="button" class="btn btn-primary" hidden>
+                <i class="fa-solid fa-plus"></i> Додати аудиторію
+            </button>
+            <button id="btn-refresh" type="button" class="btn btn-outline">
+                <i class="fa-solid fa-rotate"></i> Оновити
+            </button>
         </div>
     </div>
 
@@ -26,11 +30,17 @@
     <div id="rooms-content">
         <div id="page-notice" hidden></div>
 
-            <section class="panel">
+        <section class="panel">
             <div class="rooms-filters">
                 <div class="field">
-                    <label for="filter-building">Корпус</label>
-                    <input id="filter-building" type="text" maxlength="20" placeholder="Наприклад: 4" autocomplete="off">
+                    <label for="filter-room-query">Корпус або аудиторія</label>
+                    <input
+                        id="filter-room-query"
+                        type="search"
+                        maxlength="50"
+                        placeholder="Напр.: 4 або 4-230"
+                        autocomplete="off"
+                    >
                 </div>
                 <div class="field">
                     <label for="filter-capacity">Мінімальна місткість</label>
@@ -51,17 +61,21 @@
 
         <section class="panel">
             <div id="rooms-list" aria-live="polite">
-                <div class="pager" id="rooms-pager" hidden>
-                <button id="btn-prev" type="button" class="btn btn-outline"><i class="fa-solid fa-chevron-left"></i> Попередні</button>
-                <span id="pager-label" class="pager-label"></span>
-                <button id="btn-next" type="button" class="btn btn-outline">Наступні <i class="fa-solid fa-chevron-right"></i></button>
-            </div>
                 <div class="state-message"><i class="fa-solid fa-spinner fa-spin"></i>Завантаження аудиторій…</div>
+            </div>
+            <div class="pager" id="rooms-pager" hidden>
+                <button id="btn-prev" type="button" class="btn btn-outline">
+                    <i class="fa-solid fa-chevron-left"></i> Попередні
+                </button>
+                <span id="pager-label" class="pager-label"></span>
+                <button id="btn-next" type="button" class="btn btn-outline">
+                    Наступні <i class="fa-solid fa-chevron-right"></i>
+                </button>
             </div>
         </section>
     </div>
 
-        <!-- Створення й редагування аудиторії: POST /rooms/, PATCH /rooms/{id}/ (лише диспетчер, FR-008) -->
+    <!-- Створення й редагування аудиторії: POST /rooms/, PATCH /rooms/{id}/ (лише диспетчер, FR-008) -->
     <div id="room-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="room-modal-title">
         <div class="modal-box modal-wide">
             <h3 id="room-modal-title">Нова аудиторія</h3>
@@ -70,19 +84,31 @@
                 <div class="form-grid">
                     <div class="field">
                         <label for="room-building">Корпус</label>
-                        <input id="room-building" type="text" maxlength="20" required>
+                        <input id="room-building" type="number" min="1" max="9" step="1" inputmode="numeric" placeholder="Від 1 до 9" required>
                     </div>
                     <div class="field">
                         <label for="room-number">Номер аудиторії</label>
-                        <input id="room-number" type="text" maxlength="30" placeholder="Наприклад: 4-230" required>
+                        <input id="room-number" type="text" maxlength="10" placeholder="Наприклад: 4-230" required>
                     </div>
                     <div class="field">
                         <label for="room-capacity">Місткість</label>
-                        <input id="room-capacity" type="number" min="1" step="1" inputmode="numeric" required>
+                        <input id="room-capacity" type="number" min="8" max="150" step="1" inputmode="numeric" required>
                     </div>
                     <div class="field">
-                        <label for="room-board-type">Тип дошки (необов'язково)</label>
-                        <input id="room-board-type" type="text" maxlength="50" placeholder="Наприклад: крейдяна">
+                        <label for="board-type-trigger">Тип дошки (необов'язково)</label>
+                        <div class="custom-select" id="board-type-select">
+                            <input id="room-board-type" type="hidden" value="">
+                            <button id="board-type-trigger" type="button" class="custom-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                <span class="custom-select__label">Відсутня</span>
+                                <i class="fa-solid fa-chevron-down custom-select__arrow"></i>
+                            </button>
+                            <ul class="custom-select__menu" role="listbox">
+                                <li class="custom-select__option is-selected" role="option" data-value="">Відсутня</li>
+                                <li class="custom-select__option" role="option" data-value="крейдяна">Крейдяна</li>
+                                <li class="custom-select__option" role="option" data-value="маркерна">Маркерна</li>
+                                <li class="custom-select__option" role="option" data-value="інтерактивна">Інтерактивна</li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
                 <div class="check-group form-checks">
@@ -92,11 +118,15 @@
                 </div>
                 <div class="modal-footer">
                     <button id="btn-room-close" type="button" class="btn btn-outline">Закрити</button>
-                    <button id="btn-room-save" type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Зберегти</button>
+                    <button id="btn-room-save" type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-check"></i> Зберегти
+                    </button>
                 </div>
             </form>
         </div>
-            <!-- Підтвердження видалення: DELETE /rooms/{id}/ (лише диспетчер) -->
+    </div>
+
+    <!-- Підтвердження видалення: DELETE /rooms/{id}/ (лише диспетчер) -->
     <div id="delete-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-title">
         <div class="modal-box">
             <div style="font-size: 2.5rem; color: var(--color-danger); margin-bottom: 1rem;">
@@ -107,7 +137,6 @@
             <button id="btn-delete-back" type="button" class="modal-btn btn-grey">Ні, залишити</button>
             <button id="btn-delete-confirm" type="button" class="modal-btn btn-danger">Так, видалити</button>
         </div>
-    </div>
     </div>
 {% endblock %}
 

@@ -28,12 +28,14 @@
         </div>
         <div class="field">
             <label for="filter-role">Роль</label>
-            <select id="filter-role" name="role">
-                <option value="">Усі ролі</option>
-                <option value="student">Студент</option>
-                <option value="teacher">Викладач</option>
-                <option value="dispatcher">Диспетчер</option>
-            </select>
+            <div id="filter-role-mount">
+                <div class="custom-select">
+                    <button type="button" id="filter-role" class="custom-select__trigger" disabled>
+                        <span>Усі ролі</span>
+                        <i class="fa-solid fa-chevron-down custom-select__arrow"></i>
+                    </button>
+                </div>
+            </div>
         </div>
         <div class="filters-actions">
             <button type="button" id="btn-reset" class="btn btn-outline">Скинути</button>

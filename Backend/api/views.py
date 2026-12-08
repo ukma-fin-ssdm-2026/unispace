@@ -206,6 +206,10 @@ class RoomListAPIView(APIView):
         if building_filter:
             rooms = rooms.filter(building=building_filter)
 
+        search_filter = query.validated_data.get("search", "").strip()
+        if search_filter:
+            rooms = rooms.filter(number__icontains=search_filter)
+
         projector_filter = query.validated_data.get("projector_working")
         if projector_filter is not None:
             rooms = rooms.filter(projector_working=projector_filter)

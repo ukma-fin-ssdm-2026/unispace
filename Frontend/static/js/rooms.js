@@ -5,7 +5,7 @@
  * Використовує UniSpaceApi та el() із api.js; дані з API вставляються в DOM лише через textContent.
  * Диспетчер додає, редагує і видаляє аудиторії (POST /rooms/, PATCH /rooms/{id}/, DELETE /rooms/{id}/ FR-008).
  *
- * Примітка щодо використання ШІ: скрипт згенеровано ШІ (Claude).
+ * Примітка щодо використання ШІ: скрипт згенеровано ШІ (Claude) та доповнено (Gemini).
  */
 document.addEventListener('unispace:user', (event) => {
     const role = event.detail?.role;
@@ -30,7 +30,7 @@ document.addEventListener('unispace:user', (event) => {
     const pageNotice = document.getElementById('page-notice');
     const listBox = document.getElementById('rooms-list');
     const refreshButton = document.getElementById('btn-refresh');
-    const buildingInput = document.getElementById('filter-building');
+    const roomQueryInput = document.getElementById('filter-room-query');
     const capacityInput = document.getElementById('filter-capacity');
     const projectorCheckbox = document.getElementById('filter-projector');
     const computersCheckbox = document.getElementById('filter-computers');
@@ -70,36 +70,36 @@ document.addEventListener('unispace:user', (event) => {
     let roomToDelete = null;
 
     function setBoardType(value) {
-    fieldBoardType.value = value;
-    const matched = [...boardOptions].find((opt) => opt.dataset.value === value) || boardOptions[0];
-    boardLabel.textContent = matched.textContent;
-    boardOptions.forEach((opt) => opt.classList.toggle('is-selected', opt === matched));
-}
+        fieldBoardType.value = value;
+        const matched = [...boardOptions].find((opt) => opt.dataset.value === value) || boardOptions[0];
+        boardLabel.textContent = matched.textContent;
+        boardOptions.forEach((opt) => opt.classList.toggle('is-selected', opt === matched));
+    }
 
-function closeBoardSelect() {
-    boardSelect.classList.remove('is-open');
-    boardTrigger.setAttribute('aria-expanded', 'false');
-}
+    function closeBoardSelect() {
+        boardSelect.classList.remove('is-open');
+        boardTrigger.setAttribute('aria-expanded', 'false');
+    }
 
-boardTrigger.addEventListener('click', () => {
-    const isOpen = boardSelect.classList.toggle('is-open');
-    boardTrigger.setAttribute('aria-expanded', String(isOpen));
-});
-
-boardOptions.forEach((option) => {
-    option.addEventListener('click', () => {
-        setBoardType(option.dataset.value);
-        closeBoardSelect();
+    boardTrigger.addEventListener('click', () => {
+        const isOpen = boardSelect.classList.toggle('is-open');
+        boardTrigger.setAttribute('aria-expanded', String(isOpen));
     });
-});
 
-document.addEventListener('click', (e) => {
-    if (!boardSelect.contains(e.target)) closeBoardSelect();
-});
+    boardOptions.forEach((option) => {
+        option.addEventListener('click', () => {
+            setBoardType(option.dataset.value);
+            closeBoardSelect();
+        });
+    });
 
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeBoardSelect();
-});
+    document.addEventListener('click', (e) => {
+        if (!boardSelect.contains(e.target)) closeBoardSelect();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeBoardSelect();
+    });
 
     // --- Сповіщення ---
 
@@ -188,7 +188,6 @@ document.addEventListener('keydown', (e) => {
         ]));
     }
 
-
     function renderPager(hasNext) {
         const page = offset / PAGE_SIZE + 1;
         pager.hidden = page === 1 && !hasNext;
@@ -197,16 +196,24 @@ document.addEventListener('keydown', (e) => {
         nextButton.disabled = !hasNext;
     }
 
-
     // --- Фільтри (FR-018) ---
+
+    /** Одна цифра від 1 до 9 означає фільтр за корпусом; усе інше — пошук за номером аудиторії. */
+    function isSingleBuildingQuery(rawQuery) {
+        const buildingNumber = Number(rawQuery);
+        return /^\d+$/.test(rawQuery) && buildingNumber >= MIN_BUILDING && buildingNumber <= MAX_BUILDING;
+    }
 
     function filtersActive() {
         return Boolean(
-            buildingInput.value.trim() || capacityInput.value.trim() || projectorCheckbox.checked || computersCheckbox.checked
+            roomQueryInput.value.trim()
+            || capacityInput.value.trim()
+            || projectorCheckbox.checked
+            || computersCheckbox.checked
         );
     }
 
-    /** Місткість має бути цілим числом від 1; помилку показуємо одразу, не чекаючи відповіді 400. Корпус має бути цілим числом від 1 до 9. */
+    /** Місткість має бути цілим числом від 1; помилку показуємо одразу, не чекаючи відповіді 400. */
     function isInvalidIntFilter(input, min, max = Infinity) {
         const raw = input.value.trim();
         if (input.validity.badInput) return true;
@@ -218,15 +225,21 @@ document.addEventListener('keydown', (e) => {
     /** Увімкнений фільтр обмежує вибірку, вимкнений параметр не передає взагалі. */
     function buildQuery() {
         const params = new URLSearchParams({ limit: String(PAGE_SIZE + 1), offset: String(offset) });
-        const building = buildingInput.value.trim();
-        if (building) params.set('building', building);
+        const roomQuery = roomQueryInput.value.trim();
+        if (roomQuery) {
+            if (isSingleBuildingQuery(roomQuery)) {
+                params.set('building', roomQuery);
+            } else {
+                params.set('search', roomQuery);
+            }
+        }
         if (capacityInput.value.trim()) params.set('capacity', capacityInput.value.trim());
         if (projectorCheckbox.checked) params.set('projector_working', 'true');
         if (computersCheckbox.checked) params.set('has_computers', 'true');
         return params;
     }
 
-        // --- Створення й редагування (диспетчер, FR-008) ---
+    // --- Створення й редагування (диспетчер, FR-008) ---
 
     function setModal(modal, open) {
         modal.classList.toggle('active', open);
@@ -268,20 +281,19 @@ document.addEventListener('keydown', (e) => {
 
     /** Перевірки до запиту; решту (наприклад, дубль «корпус + номер») перевіряє бекенд і повертає 400. */
     function roomFormProblem(data) {
-    const buildingNumber = Number(data.building);
-    if (!data.building || !Number.isInteger(buildingNumber) || buildingNumber < MIN_BUILDING || buildingNumber > MAX_BUILDING) {
-        return `Корпус має бути цілим числом від ${MIN_BUILDING} до ${MAX_BUILDING}.`;
+        const buildingNumber = Number(data.building);
+        if (!data.building || !Number.isInteger(buildingNumber) || buildingNumber < MIN_BUILDING || buildingNumber > MAX_BUILDING) {
+            return `Корпус має бути цілим числом від ${MIN_BUILDING} до ${MAX_BUILDING}.`;
+        }
+        if (!data.number) return 'Вкажіть номер аудиторії.';
+        if (data.number.length > MAX_ROOM_NUMBER_LENGTH) {
+            return `Номер аудиторії має містити не більше ${MAX_ROOM_NUMBER_LENGTH} символів.`;
+        }
+        if (!Number.isInteger(data.capacity) || data.capacity < MIN_ROOM_CAPACITY || data.capacity > MAX_ROOM_CAPACITY) {
+            return `Місткість має бути цілим числом від ${MIN_ROOM_CAPACITY} до ${MAX_ROOM_CAPACITY}.`;
+        }
+        return null;
     }
-    if (!data.number) return 'Вкажіть номер аудиторії.';
-    if (data.number.length > MAX_ROOM_NUMBER_LENGTH) {
-        return `Номер аудиторії має містити не більше ${MAX_ROOM_NUMBER_LENGTH} символів.`;
-    }
-    if (!Number.isInteger(data.capacity) || data.capacity < MIN_ROOM_CAPACITY || data.capacity > MAX_ROOM_CAPACITY) {
-        return `Місткість має бути цілим числом від ${MIN_ROOM_CAPACITY} до ${MAX_ROOM_CAPACITY}.`;
-    }
-    return null;
-}
-
 
     function openDelete(room) {
         roomToDelete = room;
@@ -290,22 +302,17 @@ document.addEventListener('keydown', (e) => {
         setModal(deleteModal, true);
     }
 
-
     // --- Запит ---
 
     async function loadRooms() {
         hideNotice();
-        if (isInvalidIntFilter(buildingInput, MIN_BUILDING, MAX_BUILDING)) {
-            showNotice('error', `Корпус має бути цілим числом від ${MIN_BUILDING} до ${MAX_BUILDING}.`);
-            return;
-        }
         if (isInvalidIntFilter(capacityInput, 1)) {
             showNotice('error', 'Мінімальна місткість має бути цілим числом від 1.');
             return;
         }
         const currentRequest = ++requestId;
         listBox.setAttribute('aria-busy', 'true');
-                try {
+        try {
             const rooms = await UniSpaceApi.get(`rooms/?${buildQuery()}`);
             if (currentRequest !== requestId) return;
 
@@ -341,23 +348,24 @@ document.addEventListener('keydown', (e) => {
         }, DEBOUNCE_MS);
     }
 
-    buildingInput.addEventListener('input', reloadSoon);
+    roomQueryInput.addEventListener('input', reloadSoon);
     capacityInput.addEventListener('input', reloadSoon);
+
     function reloadFromStart() {
         offset = 0;
         void loadRooms();
     }
+
     projectorCheckbox.addEventListener('change', reloadFromStart);
     computersCheckbox.addEventListener('change', reloadFromStart);
     resetButton.addEventListener('click', () => {
         clearTimeout(debounceTimer);
-        buildingInput.value = '';
+        roomQueryInput.value = '';
         capacityInput.value = '';
         projectorCheckbox.checked = false;
         computersCheckbox.checked = false;
         reloadFromStart();
     });
-
 
     prevButton.addEventListener('click', () => {
         offset = Math.max(0, offset - PAGE_SIZE);
@@ -367,7 +375,6 @@ document.addEventListener('keydown', (e) => {
         offset += PAGE_SIZE;
         void loadRooms();
     });
-
 
     if (isDispatcher) {
         addButton.hidden = false;
@@ -418,7 +425,6 @@ document.addEventListener('keydown', (e) => {
             }
         });
     }
-
 
     refreshButton.addEventListener('click', () => {
         void loadRooms();

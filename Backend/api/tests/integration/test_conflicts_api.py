@@ -6,8 +6,10 @@ GET /api/v1/conflicts/, GET /api/v1/conflicts/{id}/alternatives/ і POST /api/v1
 час лишилося без бронювання. Тести працюють зі справжньою PostgreSQL (накладки перевіряє ExclusionConstraint).
 
 Примітка щодо використання ШІ: тести згенеровано ШІ (Claude) за US-09, FR-013 і FR-014;
-переглянуто й запущено авторкою PR (Ольга Михайлик).
+переглянуто й запущено авторкою PR (Ольга Михайлик), доповнено Мельник Дар'єю.
 """
+
+import uuid
 
 import pytest
 from django.urls import reverse
@@ -311,3 +313,65 @@ def test_resolved_or_unknown_conflict_cannot_be_resolved_again(api_client, dispa
         format="json",
     )
     assert unknown.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.req("FR-014")
+def test_conflict_alternatives_expanded_empty_and_resolve_edge_errors(
+    api_client, dispatcher, room, other_room, make_lesson
+):
+    first_lesson = make_lesson(at(10), at(11, 30))
+    second_lesson = make_lesson(at(10), at(11, 30))
+    conflict = Conflict.objects.create(
+        room=room,
+        first_lesson=first_lesson,
+        second_lesson=second_lesson,
+        overlap_start=at(10),
+        overlap_end=at(11, 30),
+    )
+
+    # Робимо іншу аудиторію недоступною, щоб не було жодної вільної навіть при expand=true (рядок 840)
+    other_room.is_available = False
+    other_room.save(update_fields=["is_available"])
+
+    api_client.force_authenticate(user=dispatcher)
+
+    # 1. expand=true і немає вільних аудиторій у жодному корпусі (рядок 840)
+    alt_response = api_client.get(
+        reverse("conflict-alternatives", args=[conflict.id]),
+        {"lesson_id": str(first_lesson.id), "expand": "true"},
+    )
+    assert alt_response.status_code == status.HTTP_200_OK
+    assert alt_response.json()["rooms"] == []
+    assert "в жодному корпусі" in alt_response.json()["message"]
+
+    # 2. Неіснуючий lesson_id при розв'язанні конфлікту (рядок 875)
+    missing_lesson_response = api_client.post(
+        reverse("conflict-resolve", args=[conflict.id]),
+        {"lesson_id": str(uuid.uuid4()), "room_id": str(room.id), "reason": "Перевірка"},
+        format="json",
+    )
+    assert missing_lesson_response.status_code == status.HTTP_400_BAD_REQUEST
+
+    # 3. Недоступна аудиторія при розв'язанні конфлікту (рядок 880)
+    unavailable_room_response = api_client.post(
+        reverse("conflict-resolve", args=[conflict.id]),
+        {"lesson_id": str(first_lesson.id), "room_id": str(other_room.id), "reason": "Перевірка"},
+        format="json",
+    )
+    assert unavailable_room_response.status_code == status.HTTP_409_CONFLICT
+
+    # 4. Неіснуючий room_id при валідному lesson_id (рядок 875)
+    missing_room_response = api_client.post(
+        reverse("conflict-resolve", args=[conflict.id]),
+        {"lesson_id": str(first_lesson.id), "room_id": str(uuid.uuid4()), "reason": "Перевірка"},
+        format="json",
+    )
+    assert missing_room_response.status_code == status.HTTP_400_BAD_REQUEST
+
+    # 5. Невалідне тіло запиту (рядок 875: serializer.is_valid() == False)
+    invalid_payload_response = api_client.post(
+        reverse("conflict-resolve", args=[conflict.id]),
+        {},
+        format="json",
+    )
+    assert invalid_payload_response.status_code == status.HTTP_400_BAD_REQUEST

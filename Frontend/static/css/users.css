@@ -1,27 +1,198 @@
 /* Сторінка «Користувачі». Панелі, кнопки, таблиці й бейджі - з pages.css.
-   Примітка щодо використання ШІ: стилі згенеровано ШІ (Claude). Код верифікувала Тимохина Ксенія */
+   Примітка щодо використання ШІ: стилі згенеровано ШІ (Claude) та оновлено для кастомних списків (Gemini). Код верифікувала Тимохина Ксенія. */
 
-.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end; }
-.filters .field { margin-bottom: 0; }
-.filters-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
-
-.field input[type="search"],
-.field select,
-.role-select {
-    padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid rgba(15, 23, 42, .15);
-    font: inherit; background: #fff;
+.filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem; align-items: end;
 }
-.field select:focus,
-.role-select:focus { outline: 2px solid var(--c-blue-300); border-color: var(--color-primary); }
-.role-select { padding: 6px 10px; min-width: 150px; }
-.role-select:disabled { opacity: .55; cursor: not-allowed; }
 
-.table-scroll { overflow-x: auto; }
-.users-table td { vertical-align: middle; }
-.cell-muted { color: var(--text-muted); }
-.badge-self { background: var(--c-blue-100); color: var(--c-blue-800); margin-left: .5rem; }
-.badge-inactive { background: #fee2e2; color: #991b1b; margin-left: .5rem; }
-.users-table tr.is-saved { background: #f0fdf4; transition: background .6s ease; }
+.filters .field {
+    margin-bottom: 0;
+}
 
-.pager { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
-.pager-label { color: var(--text-muted); font-size: .9rem; }
+.filters-actions {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
+
+.field input[type="search"] {
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(15, 23, 42, .15);
+    font: inherit;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.field input[type="search"]:hover {
+    border-color: var(--c-blue-300);
+}
+
+.field input[type="search"]:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(74, 119, 168, .18);
+}
+
+/* --- Кастомний випадаючий список (у стилі rooms.css) --- */
+.custom-select {
+    position: relative;
+}
+
+.custom-select__trigger {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(15, 23, 42, .15);
+    background: var(--bg-surface);
+    font: inherit;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+.custom-select__trigger:hover:not(:disabled) {
+    border-color: var(--c-blue-300);
+}
+
+.custom-select.is-open .custom-select__trigger,
+.custom-select__trigger:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(74, 119, 168, .18);
+}
+
+.custom-select__trigger:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    background: var(--c-blue-50);
+}
+
+.custom-select__arrow {
+    font-size: .78rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: transform .2s ease;
+}
+
+.custom-select.is-open .custom-select__arrow {
+    transform: rotate(180deg);
+}
+
+/* Компактний варіант для колонки «Роль» у таблиці */
+.custom-select--compact {
+    min-width: 155px;
+    max-width: 185px;
+}
+
+.custom-select--compact .custom-select__trigger {
+    padding: 6px 12px;
+    font-size: .9rem;
+}
+
+.custom-select__menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    margin: 0;
+    padding: .35rem;
+    list-style: none;
+    background: var(--bg-surface);
+    border: 1px solid rgba(226, 232, 240, .95);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg), 0 12px 24px -6px rgba(15, 23, 42, .12);
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition: opacity .16s ease, transform .16s ease;
+}
+
+.custom-select.is-upward .custom-select__menu {
+    transform: translateY(6px);
+}
+
+.custom-select.is-open .custom-select__menu {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.custom-select__option {
+    padding: .55rem .8rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: .92rem;
+    color: var(--text-main);
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.custom-select__option:hover,
+.custom-select__option:focus-visible {
+    outline: none;
+    background: var(--c-blue-50);
+    color: var(--c-blue-800);
+}
+
+.custom-select__option.is-selected {
+    background: var(--c-blue-100);
+    color: var(--c-blue-800);
+    font-weight: 600;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.users-table td {
+    vertical-align: middle;
+}
+
+.cell-muted {
+    color: var(--text-muted);
+}
+
+.badge-self {
+    background: var(--c-blue-100);
+    color: var(--c-blue-800);
+    margin-left: .5rem;
+}
+
+.badge-inactive {
+    background: #fee2e2;
+    color: #991b1b;
+    margin-left: .5rem;
+}
+
+.badge-saz {
+    background: #f1f5f9;
+    color: var(--text-muted);
+    margin-left: .5rem;
+}
+
+.users-table tr.is-saved {
+    background: #f0fdf4;
+    transition: background .6s ease;
+}
+
+.pager {
+    display: flex;
+    justify-content:
+            space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.pager-label {
+    color: var(--text-muted);
+    font-size: .9rem;
+}

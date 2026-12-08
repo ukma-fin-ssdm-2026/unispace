@@ -31,4 +31,5 @@ urlpatterns = [
     path("audit-log/", views.audit_log_view, name="audit-log"),
     path("rooms/", views.rooms_view, name="rooms"),
     path("notifications/", views.notifications_view, name="notifications"),
+    path("users/", views.users_view, name="users"),
 ]

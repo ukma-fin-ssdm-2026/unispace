@@ -1,0 +1,27 @@
+/* Сторінка «Користувачі». Панелі, кнопки, таблиці й бейджі - з pages.css.
+   Примітка щодо використання ШІ: стилі згенеровано ШІ (Claude). Код верифікувала Тимохина Ксенія */
+
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end; }
+.filters .field { margin-bottom: 0; }
+.filters-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+.field input[type="search"],
+.field select,
+.role-select {
+    padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid rgba(15, 23, 42, .15);
+    font: inherit; background: #fff;
+}
+.field select:focus,
+.role-select:focus { outline: 2px solid var(--c-blue-300); border-color: var(--color-primary); }
+.role-select { padding: 6px 10px; min-width: 150px; }
+.role-select:disabled { opacity: .55; cursor: not-allowed; }
+
+.table-scroll { overflow-x: auto; }
+.users-table td { vertical-align: middle; }
+.cell-muted { color: var(--text-muted); }
+.badge-self { background: var(--c-blue-100); color: var(--c-blue-800); margin-left: .5rem; }
+.badge-inactive { background: #fee2e2; color: #991b1b; margin-left: .5rem; }
+.users-table tr.is-saved { background: #f0fdf4; transition: background .6s ease; }
+
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
+.pager-label { color: var(--text-muted); font-size: .9rem; }

@@ -10,6 +10,7 @@ document.addEventListener('unispace:user', (event) => {
     const accessNotice = document.getElementById('access-notice');
     const filtersPanel = document.getElementById('users-panel');
     const resultsPanel = document.getElementById('users-results-panel');
+    const refreshButton = document.getElementById('btn-refresh');
 
     if (event.detail?.role !== 'dispatcher') {
         accessNotice.hidden = false;
@@ -17,6 +18,7 @@ document.addEventListener('unispace:user', (event) => {
         accessNotice.textContent = 'Керування користувачами доступне лише диспетчеру.';
         filtersPanel.hidden = true;
         resultsPanel.hidden = true;
+        refreshButton.hidden = true;
         return;
     }
 
@@ -32,7 +34,6 @@ document.addEventListener('unispace:user', (event) => {
     const searchInput = document.getElementById('filter-search');
     const roleSelect = document.getElementById('filter-role');
     const resetButton = document.getElementById('btn-reset');
-    const refreshButton = document.getElementById('btn-refresh');
     const notice = document.getElementById('users-notice');
     const listBox = document.getElementById('users-list');
     const pager = document.getElementById('users-pager');

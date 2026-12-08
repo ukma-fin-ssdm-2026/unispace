@@ -38,7 +38,7 @@ GROUPS_COUNT = 10
 STUDENTS_COUNT = 100
 # Обмежуємо пул потоків, щоб зменшити штучну конкуренцію за GIL в одному процесі pytest
 # і не перевищити ліміт max_connections у PostgreSQL
-MAX_CONCURRENT_WORKERS = 10
+MAX_CONCURRENT_WORKERS = 4
 P95_LIMIT_MS = 500.0
 
 WEEK_START_DATE = date(2026, 10, 19)

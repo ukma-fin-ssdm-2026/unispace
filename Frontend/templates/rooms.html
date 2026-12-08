@@ -1,6 +1,6 @@
 {% extends 'layout.html' %}
 {% load static %}
-<!-- Примітка щодо використання ШІ: сторінку згенеровано ШІ (Claude) у стилі наявного макета. -->
+<!-- Примітка щодо використання ШІ: сторінку згенеровано ШІ (Claude) у стилі наявного макета та доповнено (Gemini). -->
 
 {% block title %}Аудиторії - UniSpace{% endblock %}
 
@@ -33,8 +33,14 @@
         <section class="panel">
             <div class="rooms-filters">
                 <div class="field">
-                    <label for="filter-building">Корпус</label>
-                    <input id="filter-building" type="number" min="1" max="9" step="1" inputmode="numeric" placeholder="Наприклад: 4" autocomplete="off">
+                    <label for="filter-room-query">Корпус або аудиторія</label>
+                    <input
+                        id="filter-room-query"
+                        type="search"
+                        maxlength="50"
+                        placeholder="Напр.: 4 або 4-230"
+                        autocomplete="off"
+                    >
                 </div>
                 <div class="field">
                     <label for="filter-capacity">Мінімальна місткість</label>

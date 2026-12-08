@@ -1014,6 +1014,12 @@ paths:
           type: boolean
           nullable: true
         description: Лише аудиторії зі справним проєктором
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 50
+        description: Пошук за частиною номера аудиторії (без урахування регістру)
       tags:
       - v1
       security:

@@ -5,6 +5,13 @@
 Формат базується на [Keep a Changelog](https://keepachangelog.com/uk/1.0.0/), 
 а цей проєкт дотримується [Семантичного версіонування](https://semver.org/lang/uk/).
 
+## [0.11.1](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.11.0...v0.11.1) (2026-12-08)
+
+
+### Documentation
+
+* clarify AI usage and verification practices ([#449](https://github.com/ukma-fin-ssdm-2026/unispace/issues/449)) ([76a61ea](https://github.com/ukma-fin-ssdm-2026/unispace/commit/76a61eae2e97ccf32f13dbe6efa93a890a7a9eb7))
+
 ## [0.11.0](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.10.0...v0.11.0) (2026-12-08)
 
 

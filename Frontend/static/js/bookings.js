@@ -1,7 +1,8 @@
 /*
  * «Мої бронювання»: найближчі заняття викладача (диспетчер бачить усі) з GET /schedule/,
  * підбір іншої аудиторії (GET /bookings/{id}/alternatives/, FR-010: спершу свій корпус, потім розширення),
- * перенесення (POST /bookings/{id}/change/) і скасування (DELETE /bookings/{id}/)(приймає необов'язкову reason).
+ * перенесення (POST /bookings/{id}/change/) і скасування (DELETE /bookings/{id}/)(приймає необов'язкову reason),
+ * блок «Попередня пара» (GET /bookings/{id}/previous/, FR-019, US-02) - завантажується лише на запит.
  *
  * Примітка щодо використання ШІ: скрипт згенеровано ШІ (Claude).
  */
@@ -32,6 +33,7 @@ document.addEventListener('unispace:user', (event) => {
     let selectedRoomId = null;
 
     const weekdayFormat = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' });
+    const clockFormat = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' });
 
     function showNotice(box, kind, text) {
         box.hidden = false;
@@ -63,6 +65,50 @@ document.addEventListener('unispace:user', (event) => {
 
     // --- Список занять ---
 
+    // --- Попередня пара (FR-019) ---
+
+    /**
+     * Блок «Попередня пара»: дисципліна, група й викладач заняття, що було в цій аудиторії перед поточним.
+     * Дані завантажуються лише після натискання кнопки, щоб сторінка не робила запит на кожне заняття.
+     * Висновків про ключі система не робить (FR-019), тож показується лише те, що повертає API.
+     */
+    function previousLessonToggle(item, block) {
+        const button = el('button', { className: 'btn btn-outline', attrs: { 'aria-expanded': 'false' } }, [
+            el('i', { className: 'fa-solid fa-clock-rotate-left' }), el('span', { text: 'Попередня пара' }),
+        ]);
+        let loaded = false;
+
+        button.addEventListener('click', async () => {
+            const open = block.hidden;
+            block.hidden = !open;
+            button.setAttribute('aria-expanded', String(open));
+            if (!open || loaded) return;
+
+            block.replaceChildren(el('span', { text: 'Завантаження…' }));
+            try {
+                const result = await UniSpaceApi.get(`bookings/${item.booking_id}/previous/`);
+                const previous = result.previous_lesson;
+                block.replaceChildren(previous
+                    ? el('div', {}, [
+                        el('div', { className: 'lesson-previous-title', text: 'Попередня пара' }),
+                        el('div', { className: 'lesson-meta' }, [
+                            el('span', {
+                                text: `${clockFormat.format(new Date(previous.start_time))}–${clockFormat.format(new Date(previous.end_time))}`,
+                            }),
+                            el('span', { text: formatSubjectName(previous.subject), attrs: { title: previous.subject } }),
+                            el('span', { text: formatGroupName(previous.group), attrs: { title: previous.group } }),
+                            el('span', { text: previous.teacher }),
+                        ]),
+                    ])
+                    : el('span', { text: result.message || 'Попередньої пари не було' }));
+                loaded = true;
+            } catch (error) {
+                block.replaceChildren(el('span', { className: 'lesson-previous-error', text: UniSpaceApi.describeError(error) }));
+            }
+        });
+        return button;
+    }
+
     function lessonCard(item) {
         const subjectLabel = formatSubjectName(item.subject);
         const groupLabel = formatGroupName(item.group);
@@ -75,7 +121,10 @@ document.addEventListener('unispace:user', (event) => {
             : null;
 
         const actions = el('div', { className: 'lesson-actions' });
+        const previousBlock = el('div', { className: 'lesson-previous', attrs: { 'aria-live': 'polite' } });
+        previousBlock.hidden = true;
         if (item.booking_id) {
+            actions.append(previousLessonToggle(item, previousBlock));
             const changeButton = el('button', { className: 'btn btn-outline' }, [
                 el('i', { className: 'fa-solid fa-right-left' }), el('span', { text: 'Інша аудиторія' }),
             ]);
@@ -100,6 +149,7 @@ document.addEventListener('unispace:user', (event) => {
                     roomBadge,
                     changedBadge,
                 ]),
+                previousBlock,
             ]),
             actions,
         ]);

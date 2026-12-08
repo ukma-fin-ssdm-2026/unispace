@@ -53,6 +53,12 @@
 .lesson-meta { color: var(--text-muted); font-size: .9rem; display: flex; gap: 1rem; flex-wrap: wrap; }
 .lesson-actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
 
+/* Блок «Попередня пара» (FR-019) у картці заняття */
+.lesson-previous { margin-top: .6rem; padding: .6rem .85rem; border-radius: var(--radius-md); background: var(--c-blue-50); font-size: .9rem; }
+.lesson-previous[hidden] { display: none; }
+.lesson-previous-title { font-weight: 600; margin-bottom: .2rem; color: var(--c-blue-800); }
+.lesson-previous-error { color: #991b1b; }
+
 .badge {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 3px 10px; border-radius: var(--radius-pill); font-size: .8rem; font-weight: 600;

@@ -16,7 +16,8 @@ import pytest
 from django.urls import reverse
 from rest_framework import status
 
-from api.models import AcademicGroup, Booking, AuditLog
+from api.models import AcademicGroup, AuditLog, Booking, StudentDiscipline
+from api.services.schedule import extract_specialty_course
 
 from api.tests.conftest import at
 
@@ -295,3 +296,105 @@ def test_student_and_teacher_cannot_list_academic_groups(api_client, student, te
         api_client.force_authenticate(user=user)
         response = api_client.get(reverse("group-list"))
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+# ==========================================
+# Лекційні потоки та обрані дисципліни студента
+# ==========================================
+
+
+def create_lesson_with_subject(make_lesson, start, end, subject, lesson_group):
+    lesson = make_lesson(start, end, lesson_group=lesson_group)
+    lesson.subject = subject
+    lesson.save(update_fields=["subject"])
+    return lesson
+
+
+def test_extract_specialty_course_handles_empty_and_formatted_names():
+    assert extract_specialty_course("") == ""
+    assert extract_specialty_course(None) == ""
+    assert extract_specialty_course("ІПЗ-3") == ""
+    assert extract_specialty_course("  Комп'ютерні науки, 3 р.н., група 1 ") == "Комп'ютерні науки, 3 р.н."
+
+
+def test_student_without_group_and_disciplines_sees_empty_schedule(api_client, student, make_lesson):
+    student.group = None
+    student.save(update_fields=["group"])
+    make_lesson(at(10), at(11, 30))
+    api_client.force_authenticate(user=student)
+
+    response = get_schedule(api_client)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == []
+
+
+def test_student_sees_lecture_stream_of_own_specialty_course(api_client, student, make_lesson):
+    specialty_group = AcademicGroup.objects.create(
+        name="Комп'ютерні науки, 3 р.н., група 1",
+        source_key="cs-3-group-1",
+    )
+    own_lecture_stream = AcademicGroup.objects.create(
+        name="Комп'ютерні науки, 3 р.н., лекційний потік",
+        source_key="cs-3-lecture-stream",
+    )
+    other_lecture_stream = AcademicGroup.objects.create(
+        name="ІПЗ, 3 р.н., лекційний потік",
+        source_key="se-3-lecture-stream",
+    )
+    student.group = specialty_group
+    student.save(update_fields=["group"])
+
+    own_group_lesson = make_lesson(at(8, 30), at(10), lesson_group=specialty_group)
+    own_stream_lesson = make_lesson(at(10, 30), at(12), lesson_group=own_lecture_stream)
+    make_lesson(at(12, 30), at(14), lesson_group=other_lecture_stream)
+    api_client.force_authenticate(user=student)
+
+    response = get_schedule(api_client)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert lesson_ids(response) == {str(own_group_lesson.id), str(own_stream_lesson.id)}
+
+
+def test_student_with_selected_disciplines_overrides_own_group_subject(api_client, student, make_lesson):
+    selected_group = AcademicGroup.objects.create(name="КН-3 (вибіркова)", source_key="cs-3-elective")
+    lecture_stream = AcademicGroup.objects.create(name="КН, 3 р.н., лекційний потік", source_key="cs-3-stream")
+
+    mandatory_lesson = create_lesson_with_subject(make_lesson, at(8, 30), at(10), "Бази даних", student.group)
+    create_lesson_with_subject(make_lesson, at(10, 30), at(12), "Алгоритми (практика)", student.group)
+    selected_practice_lesson = create_lesson_with_subject(
+        make_lesson, at(12, 30), at(14), "Алгоритми (практика)", selected_group
+    )
+    selected_lecture_lesson = create_lesson_with_subject(make_lesson, at(14, 30), at(16), "Алгоритми", lecture_stream)
+    create_lesson_with_subject(make_lesson, at(16, 30), at(18), "Філософія", selected_group)
+
+    StudentDiscipline.objects.create(user=student, subject="Алгоритми", group=selected_group)
+    api_client.force_authenticate(user=student)
+
+    response = get_schedule(api_client)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert lesson_ids(response) == {
+        str(mandatory_lesson.id),
+        str(selected_practice_lesson.id),
+        str(selected_lecture_lesson.id),
+    }
+
+
+def test_student_without_group_sees_only_selected_disciplines(api_client, student, make_lesson, other_group):
+    student.group = None
+    student.save(update_fields=["group"])
+    selected_group = AcademicGroup.objects.create(name="КН-3 (індивідуальна)", source_key="cs-3-individual")
+
+    selected_lesson = create_lesson_with_subject(
+        make_lesson, at(10), at(11, 30), "Штучний інтелект(лаб)", selected_group
+    )
+    create_lesson_with_subject(make_lesson, at(12), at(13, 30), "Історія", other_group)
+
+    StudentDiscipline.objects.create(user=student, subject="Штучний інтелект", group=selected_group)
+    api_client.force_authenticate(user=student)
+
+    response = get_schedule(api_client)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert lesson_ids(response) == {str(selected_lesson.id)}

@@ -9,18 +9,27 @@
 """
 
 import uuid
+from datetime import timedelta
 
 import pytest
 from django.urls import reverse
 from rest_framework import status
 
 from api.models import AuditLog, Booking, Notification
+from api.services import bookings as booking_service
 
 from api.tests.conftest import at
 
 pytestmark = pytest.mark.django_db
 
 UNKNOWN_ID = uuid.UUID("00000000-0000-0000-0000-000000000000")
+
+
+@pytest.fixture(autouse=True)
+def morning_of_lesson_day(monkeypatch):
+    """«Зараз» - 20.10.2026 06:00 UTC (09:00 за Києвом): заняття, що починається о 10:00, ще не почалося."""
+    monkeypatch.setattr(booking_service, "_now", lambda: at(6))
+
 
 # ==========================================
 # Хелпери (Допоміжні функції)
@@ -273,6 +282,73 @@ def test_cancel_unknown_booking_returns_404(api_client, dispatcher):
     assert response.status_code == status.HTTP_404_NOT_FOUND
     assert response.json()["error"]["code"] == "NOT_FOUND"
 
+
+@pytest.mark.req("US-08")
+@pytest.mark.parametrize(
+    "offset_from_end, expected_status",
+    [
+        (-timedelta(hours=1), status.HTTP_204_NO_CONTENT),  # заняття триває - ще не минуло
+        (-timedelta(seconds=1), status.HTTP_204_NO_CONTENT),  # за секунду до кінця
+        (timedelta(0), status.HTTP_409_CONFLICT),  # рівно в момент завершення
+        (timedelta(seconds=1), status.HTTP_409_CONFLICT),
+        (timedelta(hours=1), status.HTTP_409_CONFLICT),
+    ],
+)
+def test_cancel_depends_on_whether_lesson_has_ended(
+    api_client, teacher, make_booking, monkeypatch, offset_from_end, expected_status
+):
+    booking = make_booking(at(10), at(11, 30))
+    now = booking.end_time + offset_from_end
+    monkeypatch.setattr(booking_service, "_now", lambda: now)
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]))
+
+    assert response.status_code == expected_status
+
+
+@pytest.mark.req("US-08", "US-04")
+def test_cancelling_finished_lesson_keeps_booking_active_and_writes_no_audit(
+    api_client, teacher, make_booking, monkeypatch
+):
+    booking = make_booking(at(10), at(11, 30))
+    monkeypatch.setattr(booking_service, "_now", lambda: booking.end_time + timedelta(hours=1))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]))
+
+    booking.refresh_from_db()
+    assert response.status_code == status.HTTP_409_CONFLICT
+    assert response.json()["error"]["code"] == "CONFLICT"
+    assert booking.status == Booking.BookingStatus.ACTIVE
+    assert not AuditLog.objects.filter(booking=booking).exists()
+
+
+@pytest.mark.req("US-08")
+def test_dispatcher_cannot_cancel_finished_lesson_either(api_client, dispatcher, make_booking, monkeypatch):
+    booking = make_booking(at(10), at(11, 30))
+    monkeypatch.setattr(booking_service, "_now", lambda: booking.end_time + timedelta(hours=1))
+    api_client.force_authenticate(user=dispatcher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]))
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+
+
+@pytest.mark.req("US-08")
+def test_repeated_cancel_of_already_cancelled_booking_stays_noop_after_lesson_ended(
+    api_client, teacher, make_booking, monkeypatch
+):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+    api_client.delete(reverse("booking-detail", args=[booking.id]))
+    monkeypatch.setattr(booking_service, "_now", lambda: booking.end_time + timedelta(hours=1))
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]))
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert AuditLog.objects.filter(booking=booking).count() == 1
+
     # ==========================================
     # Зміна аудиторії (POST .../change-room)
     # ==========================================
@@ -430,3 +506,54 @@ def test_change_to_unavailable_room_returns_409(api_client, teacher, room, other
     assert response.json()["error"]["code"] == "CONFLICT"
     assert booking.room == room
     assert not AuditLog.objects.filter(booking=booking).exists()
+
+
+@pytest.mark.req("US-08", "US-04")
+def test_cancel_reason_is_written_to_audit_record(api_client, teacher, make_booking):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(
+        reverse("booking-detail", args=[booking.id]), {"reason": "Захворів викладач"}, format="json"
+    )
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert AuditLog.objects.get(booking=booking).reason == "Захворів викладач"
+
+
+@pytest.mark.req("US-08", "US-04")
+@pytest.mark.parametrize("payload", [None, {}, {"reason": ""}, {"reason": "   "}])
+def test_cancel_without_reason_stores_empty_reason(api_client, teacher, make_booking, payload):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]), payload, format="json")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert AuditLog.objects.get(booking=booking).reason == ""
+
+
+@pytest.mark.req("US-08", "USAB-001")
+@pytest.mark.parametrize("reason", ["х" * 256, ["не рядок"]])
+def test_cancel_with_invalid_reason_returns_400_and_keeps_booking(api_client, teacher, make_booking, reason):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]), {"reason": reason}, format="json")
+
+    booking.refresh_from_db()
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert booking.status == Booking.BookingStatus.ACTIVE
+    assert not AuditLog.objects.filter(booking=booking).exists()
+
+
+@pytest.mark.req("US-08", "US-04")
+def test_cancel_reason_boundary_255_chars_is_accepted(api_client, teacher, make_booking):
+    booking = make_booking(at(10), at(11, 30))
+    api_client.force_authenticate(user=teacher)
+
+    response = api_client.delete(reverse("booking-detail", args=[booking.id]), {"reason": "х" * 255}, format="json")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert len(AuditLog.objects.get(booking=booking).reason) == 255

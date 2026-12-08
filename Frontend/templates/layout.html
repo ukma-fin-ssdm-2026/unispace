@@ -45,7 +45,7 @@
                 <a href="{% url 'my-disciplines' %}" class="nav-item {% if request.resolver_match.url_name == 'my-disciplines' %}active{% endif %}" data-tooltip="Мої дисципліни" data-roles="student" hidden>
                     <i class="fa-solid fa-book-open"></i> <span>Мої дисципліни</span>
                 </a>
-                <a href="#" class="nav-item" data-tooltip="Аудиторії">
+                <a href="{% url 'rooms' %}" class="nav-item {% if request.resolver_match.url_name == 'rooms' %}active{% endif %}" data-tooltip="Аудиторії" data-roles="teacher dispatcher" hidden>
                     <i class="fa-solid fa-door-open"></i> <span>Аудиторії</span>
                 </a>
 

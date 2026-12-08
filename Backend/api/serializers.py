@@ -30,7 +30,7 @@ class ErrorSchemaSerializer(serializers.Serializer):
     code = serializers.CharField(default="VALIDATION_ERROR")
     message = serializers.CharField()
     details = ErrorDetailSerializer(many=True, required=False)
-    request_id = serializers.CharField(default="req_abc123")
+    request_id = serializers.CharField(help_text="Ідентифікатор запиту; дублюється в заголовку X-Request-ID")
     documentation = serializers.URLField()
 
 
@@ -43,7 +43,7 @@ class ErrorSchemaSerializer(serializers.Serializer):
                     "code": "VALIDATION_ERROR",
                     "message": "Запит містить невалідні поля",
                     "details": [{"field": "lesson_id", "message": "Обов'язкове поле."}],
-                    "request_id": "req_abc123",
+                    "request_id": "req_9f2c4e1a7b3d",
                     "documentation": "https://api.unispace.com/docs/errors#validation",
                 }
             },
@@ -58,7 +58,16 @@ class ErrorResponseSerializer(serializers.Serializer):
 class RoomSerializer(serializers.ModelSerializer):
     class Meta:
         model = Room
-        fields = ["id", "building", "number", "capacity", "has_computers", "projector_working", "is_available"]
+        fields = [
+            "id",
+            "building",
+            "number",
+            "capacity",
+            "board_type",
+            "has_computers",
+            "projector_working",
+            "is_available",
+        ]
 
         extra_kwargs = {
             "number": {"help_text": "Назва або номер аудиторії (напр., 4-230)"},
@@ -66,17 +75,52 @@ class RoomSerializer(serializers.ModelSerializer):
         }
 
 
+BOARD_TYPE_CHOICES = [
+    ("крейдяна", "Крейдяна"),
+    ("маркерна", "Маркерна"),
+    ("інтерактивна", "Інтерактивна"),
+]
+
+MIN_ROOM_CAPACITY = 8
+MAX_ROOM_CAPACITY = 150
+MIN_BUILDING = 1
+MAX_BUILDING = 9
+MAX_ROOM_NUMBER_LENGTH = 10
+
+
 class RoomWriteSerializer(serializers.ModelSerializer):
     """Вхідні дані для створення й редагування аудиторії диспетчером (FR-008)."""
+
+    board_type = serializers.ChoiceField(
+        choices=BOARD_TYPE_CHOICES,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Тип дошки (крейдяна, маркерна, інтерактивна або порожньо)",
+    )
 
     class Meta:
         model = Room
         fields = ["building", "number", "capacity", "board_type", "projector_working", "has_computers", "is_available"]
 
         extra_kwargs = {
-            "number": {"help_text": "Назва або номер аудиторії (напр., 4-230)"},
-            "capacity": {"min_value": 1, "help_text": "Місткість (кількість посадкових місць)"},
+            "building": {"help_text": f"Номер корпусу (від {MIN_BUILDING} до {MAX_BUILDING})"},
+            "number": {
+                "max_length": MAX_ROOM_NUMBER_LENGTH,
+                "help_text": "Назва або номер аудиторії (напр., 4-230)",
+            },
+            "capacity": {
+                "min_value": MIN_ROOM_CAPACITY,
+                "max_value": MAX_ROOM_CAPACITY,
+                "help_text": f"Місткість (від {MIN_ROOM_CAPACITY} до {MAX_ROOM_CAPACITY} посадкових місць)",
+            },
         }
+
+    def validate_building(self, value):
+        cleaned = value.strip()
+        if not cleaned.isdigit() or not (MIN_BUILDING <= int(cleaned) <= MAX_BUILDING):
+            raise serializers.ValidationError(f"Корпус має бути цілим числом від {MIN_BUILDING} до {MAX_BUILDING}.")
+        return cleaned
 
 
 class AvailableSlotsResponseSerializer(serializers.Serializer):
@@ -152,6 +196,16 @@ class BookingCreateSerializer(serializers.Serializer):
 class BookingChangeRoomSerializer(serializers.Serializer):
     room_id = serializers.UUIDField(help_text="ID нової аудиторії")
     reason = serializers.CharField(required=False, allow_blank=True, default="", help_text="Причина зміни аудиторії")
+
+
+class BookingCancelSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=255,
+        help_text="Причина скасування; записується в журнал аудиту (FR-017)",
+    )
 
 
 class BookingResponseSerializer(BookingCreateSerializer):

@@ -256,3 +256,6 @@ $RECYCLE.BIN/
 
 # Справжні файли розкладу факультетів з іменами викладачів - лише для локальної перевірки імпорту САЗ
 Backend/api/tests/fixtures/saz/local_*
+
+coverage.json
+coverage-badge.json

@@ -5,6 +5,28 @@
 Формат базується на [Keep a Changelog](https://keepachangelog.com/uk/1.0.0/), 
 а цей проєкт дотримується [Семантичного версіонування](https://semver.org/lang/uk/).
 
+## [0.10.0](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.9.0...v0.10.0) (2026-12-07)
+
+
+### Features
+
+* enforce room constraints and polish rooms and conflicts UI ([#432](https://github.com/ukma-fin-ssdm-2026/unispace/issues/432)) ([a8ee6f7](https://github.com/ukma-fin-ssdm-2026/unispace/commit/a8ee6f78b627693fc9e5d30209eea08bf0551f5e))
+* frontend rooms page ([#427](https://github.com/ukma-fin-ssdm-2026/unispace/issues/427)) ([fd57768](https://github.com/ukma-fin-ssdm-2026/unispace/commit/fd5776875ef4e7796925be754553cf9dfc9da91b))
+
+
+### Bug Fixes
+
+* booking cancel rules ([#425](https://github.com/ukma-fin-ssdm-2026/unispace/issues/425)) ([22f0b5d](https://github.com/ukma-fin-ssdm-2026/unispace/commit/22f0b5d1102e0a8e8a7938b1dac3a9492cacf865))
+* request id in error responses ([#423](https://github.com/ukma-fin-ssdm-2026/unispace/issues/423)) ([fe779fa](https://github.com/ukma-fin-ssdm-2026/unispace/commit/fe779fae877de6005de888b7f841c9d7358cd2d6))
+
+
+### Documentation
+
+* add Melnyk reflection essay draft ([#410](https://github.com/ukma-fin-ssdm-2026/unispace/issues/410)) ([2a5e5f7](https://github.com/ukma-fin-ssdm-2026/unispace/commit/2a5e5f720923367bf07776d06b7556e19ebae949))
+* restructure README and clarify project progress ([#426](https://github.com/ukma-fin-ssdm-2026/unispace/issues/426)) ([49bc4cd](https://github.com/ukma-fin-ssdm-2026/unispace/commit/49bc4cd8b3d9e898c20ae0d2e0cdddb1a42c30aa))
+* sync data-model, api-design, and OpenAPI schema with current code ([#420](https://github.com/ukma-fin-ssdm-2026/unispace/issues/420)) ([21793c3](https://github.com/ukma-fin-ssdm-2026/unispace/commit/21793c30bf1a92704436b4449532f2c65205e7a1))
+* update README and add automated coverage badge ([#422](https://github.com/ukma-fin-ssdm-2026/unispace/issues/422)) ([7090c38](https://github.com/ukma-fin-ssdm-2026/unispace/commit/7090c38f53ec0c566fe718d9195971d5af96cce4))
+
 ## [0.9.0](https://github.com/ukma-fin-ssdm-2026/unispace/compare/v0.8.0...v0.9.0) (2026-12-06)
 
 

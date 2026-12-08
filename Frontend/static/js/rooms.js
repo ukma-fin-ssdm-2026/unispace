@@ -21,6 +21,11 @@ document.addEventListener('unispace:user', (event) => {
     }
 
     const PAGE_SIZE = 20;
+    const MAX_ROOM_CAPACITY = 150;
+    const MIN_ROOM_CAPACITY = 8;
+    const MIN_BUILDING = 1;
+    const MAX_BUILDING = 9;
+    const MAX_ROOM_NUMBER_LENGTH = 10;
 
     const pageNotice = document.getElementById('page-notice');
     const listBox = document.getElementById('rooms-list');
@@ -44,6 +49,10 @@ document.addEventListener('unispace:user', (event) => {
     const fieldNumber = document.getElementById('room-number');
     const fieldCapacity = document.getElementById('room-capacity');
     const fieldBoardType = document.getElementById('room-board-type');
+    const boardSelect = document.getElementById('board-type-select');
+    const boardTrigger = document.getElementById('board-type-trigger');
+    const boardLabel = boardSelect.querySelector('.custom-select__label');
+    const boardOptions = boardSelect.querySelectorAll('.custom-select__option');
     const fieldProjector = document.getElementById('room-projector');
     const fieldComputers = document.getElementById('room-computers');
     const fieldAvailable = document.getElementById('room-available');
@@ -59,6 +68,38 @@ document.addEventListener('unispace:user', (event) => {
     let offset = 0;
     let editingRoom = null; // аудиторія у формі; null для нової
     let roomToDelete = null;
+
+    function setBoardType(value) {
+    fieldBoardType.value = value;
+    const matched = [...boardOptions].find((opt) => opt.dataset.value === value) || boardOptions[0];
+    boardLabel.textContent = matched.textContent;
+    boardOptions.forEach((opt) => opt.classList.toggle('is-selected', opt === matched));
+}
+
+function closeBoardSelect() {
+    boardSelect.classList.remove('is-open');
+    boardTrigger.setAttribute('aria-expanded', 'false');
+}
+
+boardTrigger.addEventListener('click', () => {
+    const isOpen = boardSelect.classList.toggle('is-open');
+    boardTrigger.setAttribute('aria-expanded', String(isOpen));
+});
+
+boardOptions.forEach((option) => {
+    option.addEventListener('click', () => {
+        setBoardType(option.dataset.value);
+        closeBoardSelect();
+    });
+});
+
+document.addEventListener('click', (e) => {
+    if (!boardSelect.contains(e.target)) closeBoardSelect();
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeBoardSelect();
+});
 
     // --- Сповіщення ---
 
@@ -165,13 +206,13 @@ document.addEventListener('unispace:user', (event) => {
         );
     }
 
-    /** Місткість має бути цілим числом від 1; помилку показуємо одразу, не чекаючи відповіді 400. */
-    function capacityIsInvalid() {
-        const raw = capacityInput.value.trim();
-        if (capacityInput.validity.badInput) return true;
+    /** Місткість має бути цілим числом від 1; помилку показуємо одразу, не чекаючи відповіді 400. Корпус має бути цілим числом від 1 до 9. */
+    function isInvalidIntFilter(input, min, max = Infinity) {
+        const raw = input.value.trim();
+        if (input.validity.badInput) return true;
         if (raw === '') return false;
         const value = Number(raw);
-        return !Number.isInteger(value) || value < 1;
+        return !Number.isInteger(value) || value < min || value > max;
     }
 
     /** Увімкнений фільтр обмежує вибірку, вимкнений параметр не передає взагалі. */
@@ -203,7 +244,8 @@ document.addEventListener('unispace:user', (event) => {
         fieldBuilding.value = room?.building ?? '';
         fieldNumber.value = room?.number ?? '';
         fieldCapacity.value = room?.capacity ?? '';
-        fieldBoardType.value = room?.board_type ?? '';
+        setBoardType(room?.board_type ?? '');
+        closeBoardSelect();
         fieldProjector.checked = room?.projector_working ?? false;
         fieldComputers.checked = room?.has_computers ?? false;
         fieldAvailable.checked = room?.is_available ?? true;
@@ -226,11 +268,19 @@ document.addEventListener('unispace:user', (event) => {
 
     /** Перевірки до запиту; решту (наприклад, дубль «корпус + номер») перевіряє бекенд і повертає 400. */
     function roomFormProblem(data) {
-        if (!data.building) return 'Вкажіть корпус.';
-        if (!data.number) return 'Вкажіть номер аудиторії.';
-        if (!Number.isInteger(data.capacity) || data.capacity < 1) return 'Місткість має бути цілим числом від 1.';
-        return null;
+    const buildingNumber = Number(data.building);
+    if (!data.building || !Number.isInteger(buildingNumber) || buildingNumber < MIN_BUILDING || buildingNumber > MAX_BUILDING) {
+        return `Корпус має бути цілим числом від ${MIN_BUILDING} до ${MAX_BUILDING}.`;
     }
+    if (!data.number) return 'Вкажіть номер аудиторії.';
+    if (data.number.length > MAX_ROOM_NUMBER_LENGTH) {
+        return `Номер аудиторії має містити не більше ${MAX_ROOM_NUMBER_LENGTH} символів.`;
+    }
+    if (!Number.isInteger(data.capacity) || data.capacity < MIN_ROOM_CAPACITY || data.capacity > MAX_ROOM_CAPACITY) {
+        return `Місткість має бути цілим числом від ${MIN_ROOM_CAPACITY} до ${MAX_ROOM_CAPACITY}.`;
+    }
+    return null;
+}
 
 
     function openDelete(room) {
@@ -245,7 +295,11 @@ document.addEventListener('unispace:user', (event) => {
 
     async function loadRooms() {
         hideNotice();
-        if (capacityIsInvalid()) {
+        if (isInvalidIntFilter(buildingInput, MIN_BUILDING, MAX_BUILDING)) {
+            showNotice('error', `Корпус має бути цілим числом від ${MIN_BUILDING} до ${MAX_BUILDING}.`);
+            return;
+        }
+        if (isInvalidIntFilter(capacityInput, 1)) {
             showNotice('error', 'Мінімальна місткість має бути цілим числом від 1.');
             return;
         }
